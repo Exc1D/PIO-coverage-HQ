@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Board } from "@/components/board/board";
-import { FiltersBar } from "@/components/board/filters-bar";
 import { NewEventDialog } from "@/components/events/new-event-dialog";
 import { ViewOnlyNotice } from "@/components/app/view-only-notice";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,7 +21,7 @@ export default function BoardPage() {
         <div>
           <h1 className="text-[2rem] font-bold leading-tight tracking-tight sm:text-3xl">Pipeline</h1>
           <Suspense fallback={null}>
-            <MoveHint />
+            <SignInHint />
           </Suspense>
         </div>
         <Suspense fallback={null}>
@@ -38,11 +37,10 @@ export default function BoardPage() {
   );
 }
 
-// Signed-out viewers can't move cards, so they get the sign-in line instead.
-async function MoveHint() {
+// Signed-out viewers can't move cards: tell them how to. Staff need no instructions: each card has its Move button.
+async function SignInHint() {
   const me = await getCurrentStaff();
-  if (!me) return <ViewOnlyNotice returnTo="/board" />;
-  return <p className="text-sm text-muted-foreground">Tap Move on a card, or drag it by its handle.</p>;
+  return me ? null : <ViewOnlyNotice returnTo="/board" />;
 }
 
 async function NewEventButton() {
@@ -55,12 +53,7 @@ async function BoardLoader() {
   await connection();
   const today = manilaDate(new Date());
   const [me, events, staff] = await Promise.all([getCurrentStaff(), listBoardEvents(today), listStaff()]);
-  return (
-    <div className="grid gap-4">
-      <FiltersBar staff={me ? staff : []} viewOnly={!me} />
-      <Board events={events.map((e) => redactForViewer(e, me !== null))} staff={staffForViewer(staff, me !== null)} me={me} today={today} />
-    </div>
-  );
+  return <Board events={events.map((e) => redactForViewer(e, me !== null))} staff={staffForViewer(staff, me !== null)} me={me} today={today} />;
 }
 
 function BoardSkeleton() {
@@ -69,7 +62,7 @@ function BoardSkeleton() {
       <Skeleton className="h-11 w-full" />
       <div className="flex gap-3 overflow-hidden">
         {PIPELINE.slice(0, 5).map((s) => (
-          <div key={s} className="grid w-72 shrink-0 gap-2 rounded-xl border bg-muted/40 p-2">
+          <div key={s} className="grid w-72 shrink-0 gap-2 rounded-xl bg-foreground/[0.035] p-2">
             <Skeleton className="h-5 w-24" />
             <Skeleton className="h-28 w-full" />
             <Skeleton className="h-28 w-full" />

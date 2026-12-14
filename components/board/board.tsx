@@ -33,6 +33,7 @@ import { worstFirst } from "@/lib/metrics";
 import { dropCommand } from "@/lib/workflow";
 import { matchesFilters, readFilters, setParam } from "./board-filters";
 import { EventCard } from "./event-card";
+import { FiltersBar } from "./filters-bar";
 import { ViewSwitcher } from "./view-switcher";
 
 type Props = {
@@ -175,27 +176,27 @@ export function Board({ events, staff, me, today }: Props) {
         },
       }}
     >
-      {me && (
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <ViewSwitcher views={viewsFor(me)} view={view} roles={me.roles} counts={counts} defaultView={defaultView(me)} />
-          {view === "mine" && counts.mine === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Nothing on your plate.{" "}
-              <button type="button" className="font-medium text-foreground underline underline-offset-4" onClick={() => setParam("view", "all")}>
-                Show everything
-              </button>
-            </p>
-          )}
-        </div>
+      <FiltersBar
+        staff={me ? staff : []}
+        viewOnly={!me}
+        leading={me && <ViewSwitcher views={viewsFor(me)} view={view} roles={me.roles} counts={counts} defaultView={defaultView(me)} />}
+      />
+      {view === "mine" && counts.mine === 0 && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          Nothing on your plate.{" "}
+          <button type="button" className="min-h-11 font-medium text-foreground underline underline-offset-4" onClick={() => setParam("view", "all")}>
+            Show everything
+          </button>
+        </p>
       )}
-      <p role="status" className="mb-2 text-sm empty:hidden">
+      <p role="status" className="mt-2 text-sm empty:hidden">
         {filters.q &&
           (counts[view] === 0
             ? `No events match “${filters.q}”. Check the spelling or the filters.`
             : `${counts[view]} ${counts[view] === 1 ? "event matches" : "events match"} “${filters.q}”`)}
       </p>
       {narrowed && (
-        <p className="mb-2 flex flex-wrap items-center gap-x-2 text-sm">
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm">
           <span>
             {counts[view]} {filters.stuck && "late "}event{counts[view] === 1 ? "" : "s"}
             {filters.status && ` in ${STATUS_LABELS[filters.status]}`}
@@ -215,7 +216,7 @@ export function Board({ events, staff, me, today }: Props) {
       <nav
         ref={jumpStrip}
         aria-label="Jump to column"
-        className="sticky top-[calc(3rem+env(safe-area-inset-top))] z-30 -mx-4 mb-2 flex gap-1 overflow-x-auto bg-background/95 px-4 py-1 sm:hidden"
+        className="sticky top-[calc(3rem+env(safe-area-inset-top))] z-30 -mx-4 mt-2 flex gap-1 overflow-x-auto bg-canvas/95 px-4 py-1 sm:hidden"
       >
         {columns.map((status) => (
           <button
@@ -239,7 +240,7 @@ export function Board({ events, staff, me, today }: Props) {
         // jumps a whole column, so the board flew to the first or last column. It stays off while
         // a dropped card lands: the overlay aims at where the card was when it set off, so the board can't move under it.
         // Smooth scrolling is only on once it settles: it carries the board to the nearest column, but would slow the drag's auto-scroll.
-        className={cn("relative -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:snap-none", active || landing ? "snap-none" : "snap-mandatory motion-safe:scroll-smooth")}
+        className={cn("relative -mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:snap-none", active || landing ? "snap-none" : "snap-mandatory motion-safe:scroll-smooth")}
         role="list"
         aria-label="Pipeline columns"
       >
@@ -252,8 +253,8 @@ export function Board({ events, staff, me, today }: Props) {
               status={status}
               count={cards.length}
               legal={active?.status === status ? null : legal}
-              // In "Mine" or a narrowed board, empty columns fold to a strip so the cards are on screen first; they still take drops.
-              collapsed={(view === "mine" || narrowed || filters.q !== null) && cards.length === 0}
+              // Empty columns fold to a strip so the cards are on screen first (a phone shows one column at a time); they still take drops.
+              collapsed={cards.length === 0}
             >
               {cards.length === 0 ? (
                 <p className="flex flex-col items-center gap-1 py-6 text-center text-xs text-muted-foreground">
@@ -324,7 +325,7 @@ function Column({
         aria-label={`${STATUS_LABELS[status]}, 0 events`}
         title={STATUS_LABELS[status]}
         className={cn(
-          "flex w-11 shrink-0 snap-start flex-col items-center gap-3 rounded-xl border bg-muted/40 py-3 transition-[background-color,border-color,box-shadow,opacity] duration-150",
+          "flex w-11 shrink-0 snap-start flex-col items-center gap-3 rounded-xl border border-transparent bg-foreground/[0.035] py-3 transition-[background-color,border-color,box-shadow,opacity] duration-150",
           legal === true && "border-green-500/60 bg-green-50/60",
           legal === false && "opacity-60",
           isOver && legal === true && "ring-2 ring-green-500",
@@ -343,7 +344,7 @@ function Column({
       role="listitem"
       aria-label={`${STATUS_LABELS[status]}, ${count} event${count === 1 ? "" : "s"}`}
       className={cn(
-        "flex w-[82vw] max-w-[300px] shrink-0 snap-start flex-col rounded-xl border bg-muted/40 sm:w-72 transition-[background-color,border-color,box-shadow,opacity] duration-150",
+        "flex w-[82vw] max-w-[300px] shrink-0 snap-start flex-col rounded-xl border border-transparent bg-foreground/[0.035] sm:w-72 transition-[background-color,border-color,box-shadow,opacity] duration-150",
         legal === true && "border-green-500/60 bg-green-50/60",
         legal === false && "opacity-60",
         isOver && legal === true && "ring-2 ring-green-500",
@@ -355,9 +356,7 @@ function Column({
           <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: STATUS_ACCENT[status] }} />
           {STATUS_LABELS[status]}
         </h2>
-        <span className="rounded-full bg-background px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-          {count}
-        </span>
+        <span className="px-1 text-xs font-medium tabular-nums text-muted-foreground">{count}</span>
       </header>
       <div className="flex flex-1 flex-col gap-2 px-2 pb-2">{children}</div>
     </section>

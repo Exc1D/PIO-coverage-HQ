@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClockIcon, ChevronDownIcon, LogOutIcon, UsersIcon } from "lucide-react";
+import { CalendarClockIcon, ChevronDownIcon, LogOutIcon, SendIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { useTransition } from "react";
 import { signOutAction } from "@/app/actions/auth";
@@ -50,6 +50,12 @@ export function AccountMenu({ name, roles }: { name: string; roles: Role[] }) {
             </Link>
           </DropdownMenuItem>
         )}
+        {/* The public form organisers use; staff open it here to copy the link. */}
+        <DropdownMenuItem asChild>
+          <Link href="/request">
+            <SendIcon aria-hidden /> Coverage request form
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={signingOut} onSelect={() => startSignOut(() => signOutAction())}>
           <LogOutIcon aria-hidden /> {signingOut ? "Signing out…" : "Sign out"}

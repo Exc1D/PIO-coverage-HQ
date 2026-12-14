@@ -34,6 +34,8 @@ const TICKS = [
   { field: "caption_done", label: "Caption", cmd: "set_caption_done" },
 ] as const;
 
+const TICK_STAGES: readonly Status[] = ["covered", "in_production"];
+
 // ponytail: a fixed line for "badly late" so a board full of stuck cards isn't all red. Tune it here if it marks too many or too few.
 const VERY_LATE_DAYS = 7;
 
@@ -57,9 +59,10 @@ export const EventCard = memo(function EventCard({ event, staffById, me, today, 
   // One line: what's on you if anything, otherwise who's next. Everything else is in the drawer.
   const waiting = waitingOn(event, today);
   const nextUp = waiting.find((w) => isMe(w.who, me)) ?? waiting[0];
-  // Only ticks this person can use. The drawer explains the locked ones.
+  // Only where the work happens (covered and in production: ticking both moves it on), and only ticks
+  // this person can use. The drawer has the rest, and explains the locked ones.
   const ticks =
-    hasRegular(event.coverage) && ["scheduled", "covered", "in_production", "for_proofreading"].includes(event.status)
+    hasRegular(event.coverage) && TICK_STAGES.includes(event.status)
       ? TICKS.filter((t) => tickLockReason(event, t.cmd, me) === null)
       : [];
 
@@ -98,8 +101,9 @@ export const EventCard = memo(function EventCard({ event, staffById, me, today, 
         {canDrag && !overlay && (
           <button
             type="button"
-            className="-mr-2 -mt-2 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+            className="-mr-2 -mt-2 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground/60 hover:bg-accent hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
             aria-label={`Move ${event.title}`}
+            title="Drag to another column"
             {...listeners}
             {...attributes}
           >
@@ -108,7 +112,7 @@ export const EventCard = memo(function EventCard({ event, staffById, me, today, 
         )}
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <SourceChip source={event.source} short />
         <LiveChip coverage={event.coverage} />
         {stuck && (
@@ -123,15 +127,10 @@ export const EventCard = memo(function EventCard({ event, staffById, me, today, 
         )}
       </div>
 
-      {nextUp && <WaitingOn items={[nextUp]} staffById={staffById} me={me} compact className="mt-2" />}
-      {waiting.length > 1 && !overlay && (
-        <Link href={`/events/${event.id}`} className="ml-5 inline-flex min-h-11 items-center rounded-sm text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          and {waiting.length - 1} more
-        </Link>
-      )}
+      {nextUp && <WaitingOn items={[nextUp]} more={waiting.length - 1} staffById={staffById} me={me} compact className="mt-2" />}
 
       {ticks.length > 0 && (
-        <div className="-mb-2 mt-2 flex flex-wrap gap-x-4 border-t">
+        <div className="-mb-2 mt-1 flex flex-wrap gap-x-4">
           {ticks.map(({ field, label }) => {
             const id = `${event.id}-${field}${overlay ? "-overlay" : ""}`;
             return (
@@ -154,7 +153,7 @@ export const EventCard = memo(function EventCard({ event, staffById, me, today, 
       {canMove && (
         <Button
           variant="outline"
-          className="mt-3 h-11 w-full"
+          className="mt-2.5 h-11 w-full"
           disabled={pending}
           aria-label={`Move ${event.title} to ${STATUS_LABELS[next]}`}
           onClick={() => onMove(event, next)}

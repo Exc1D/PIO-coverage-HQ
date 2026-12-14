@@ -1,16 +1,14 @@
-import { ArrowDownRightIcon, ArrowUpRightIcon, MinusIcon } from "lucide-react";
+import { ArrowDownRightIcon, ArrowUpRightIcon, ChevronRightIcon, MinusIcon } from "lucide-react";
 import Link from "next/link";
 import { OverdueFlag, SourceChip } from "@/components/app/labels";
 import { partyName } from "@/components/app/waiting-on";
 import { Peek } from "@/components/app/peek";
 import { EventPeek } from "@/components/events/event-peek";
 import { formatEventDate } from "@/lib/format";
-import { STATUS_LABELS } from "@/lib/constants";
-import { isStuck, type PipelineStatus } from "@/lib/metrics";
+import { isStuck } from "@/lib/metrics";
 import { partyKey, waitingByParty } from "@/lib/waiting";
 import type { EventRow, Staff } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { BAR_COLOR } from "@/lib/chart-colors";
 
 // ---------------------------------------------------------------------------
 // Stat tile: label, value, optional delta vs the previous period
@@ -63,18 +61,21 @@ export function ChartCard({
   children,
   table,
   className,
+  bare = false,
 }: {
   title: string;
   description?: string;
   children: React.ReactNode;
   table?: { head: string[]; rows: (string | number)[][] };
   className?: string;
+  /** Inside another card (a tab panel): no shell of its own, and the tab already names it on screen. */
+  bare?: boolean;
 }) {
   return (
-    <section className={cn("flex flex-col rounded-xl border bg-card p-4", className)} aria-label={title}>
-      <h2 className="text-sm font-semibold">{title}</h2>
-      {description && <p className="text-xs text-muted-foreground">{description}</p>}
-      <div className="mt-3 flex-1">{children}</div>
+    <section className={cn("flex flex-col", !bare && "rounded-xl border bg-card p-4", className)} aria-label={title}>
+      <h2 className={cn("text-sm font-semibold", bare && "sr-only")}>{title}</h2>
+      {description && !bare && <p className="text-xs text-muted-foreground">{description}</p>}
+      <div className={cn("flex-1", !bare && "mt-3")}>{children}</div>
       {table && table.rows.length > 0 && (
         <details className="mt-3 text-sm">
           <summary className="cursor-pointer rounded-sm py-3.5 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -113,35 +114,34 @@ export function EmptyChart({ children }: { children: React.ReactNode }) {
 }
 
 // ---------------------------------------------------------------------------
-// Pipeline now: server-rendered horizontal bars (no client JS)
+// Count tile: one number that links to where the detail lives
 // ---------------------------------------------------------------------------
 
-export function PipelineBars({ counts }: { counts: Record<PipelineStatus, number> }) {
-  const entries = Object.entries(counts) as [PipelineStatus, number][];
-  const max = Math.max(1, ...entries.map(([, v]) => v));
+/**
+ * Overview first, detail one tap away: the dashboard shows the count and the
+ * page that lists them (board, Assign, calendar) does the listing.
+ */
+export function CountTile({ label, value, href, tone }: { label: string; value: number; href: string; tone?: "alert" | "warn" }) {
+  const hot = value > 0 ? tone : undefined;
   return (
-    <ul className="-mx-2 grid">
-      {entries.map(([status, value]) => (
-        <li key={status}>
-          {/* The whole row is the link, so it's a thumb-sized target on a phone. */}
-          <Link
-            href={`/board?view=all&status=${status}`}
-            className="grid min-h-11 grid-cols-[10.5rem_1fr_2rem] items-center gap-2 rounded-md px-2 text-sm transition-colors duration-150 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-accent active:duration-0"
-          >
-            <span className="truncate">{STATUS_LABELS[status]}</span>
-            <span className="h-[14px]" aria-hidden>
-              {value > 0 && (
-                <span
-                  className="block h-full rounded-r-[4px]"
-                  style={{ width: `${(value / max) * 100}%`, minWidth: 4, backgroundColor: BAR_COLOR }}
-                />
-              )}
-            </span>
-            <span className="text-right font-semibold tabular-nums">{value}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <Link
+      href={href}
+      className={cn(
+        "flex min-h-11 flex-col rounded-xl border bg-card px-4 py-3 transition-colors duration-150 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-accent active:duration-0",
+        hot === "alert" && "border-red-200 bg-red-50/70 hover:bg-red-50",
+        hot === "warn" && "border-amber-200 bg-amber-50/70 hover:bg-amber-50",
+      )}
+    >
+      <span
+        className={cn("text-2xl font-semibold tabular-nums tracking-tight", hot === "alert" && "text-red-700", hot === "warn" && "text-amber-800")}
+      >
+        {value}
+      </span>
+      <span className="flex items-center justify-between gap-1 text-sm text-muted-foreground">
+        {label}
+        <ChevronRightIcon aria-hidden className="size-4 shrink-0 opacity-60" />
+      </span>
+    </Link>
   );
 }
 
@@ -159,10 +159,13 @@ export function EventList({
   moreHref,
   staff,
   className,
+  limit = 8,
 }: {
   title: string;
   description: string;
   events: EventRow[];
+  /** How many rows to show before "and N more". */
+  limit?: number;
   className?: string;
   /** For the peek's team list. */
   staff: Staff[];
@@ -192,7 +195,7 @@ export function EventList({
         <p className="px-4 py-6 text-center text-sm text-muted-foreground">{empty}</p>
       ) : (
         <ul className="divide-y">
-          {events.slice(0, 8).map((e) => (
+          {events.slice(0, limit).map((e) => (
             <li key={e.id}>
               <Peek href={`/events/${e.id}`} label={e.title} preview={<EventPeek event={e} staffById={staffById} />}>
                 <Link
@@ -211,18 +214,18 @@ export function EventList({
               </Peek>
             </li>
           ))}
-          {events.length > 8 &&
+          {events.length > limit &&
             (moreHref ? (
               <li>
                 <Link
                   href={moreHref}
                   className="flex min-h-11 items-center px-4 text-sm font-medium underline underline-offset-4 transition-colors duration-150 hover:bg-accent/60 focus-visible:bg-accent focus-visible:outline-none active:bg-accent active:duration-0"
                 >
-                  and {events.length - 8} more
+                  and {events.length - limit} more
                 </Link>
               </li>
             ) : (
-              <li className="px-4 py-2 text-xs text-muted-foreground">and {events.length - 8} more</li>
+              <li className="px-4 py-2 text-xs text-muted-foreground">and {events.length - limit} more</li>
             ))}
         </ul>
       )}

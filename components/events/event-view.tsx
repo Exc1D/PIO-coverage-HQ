@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  EllipsisIcon,
   ExternalLinkIcon,
   FolderOpenIcon,
   LockIcon,
@@ -16,6 +17,7 @@ import { LiveChip, OverdueFlag, SourceChip, StatusBadge } from "@/components/app
 import { WaitingOn } from "@/components/app/waiting-on";
 import { formatEventDate, staffName } from "@/lib/format";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { CommandPayload } from "@/lib/commands";
@@ -27,7 +29,6 @@ import {
   SLOT_LABELS,
   canFillSlot,
   slotsFor,
-  SOURCE_LABELS,
   type Slot,
 } from "@/lib/constants";
 import { isStuck } from "@/lib/metrics";
@@ -132,7 +133,9 @@ export function EventView({
     />
   );
   const hasPost = Boolean(event.scheduled_post_at || event.posted_at || event.post_link);
-  const moreActions = actor && [avail.step_back, avail.cancel].some((a) => a.state === "available");
+  // Rarely used, so folded into one menu by the title rather than a row of buttons.
+  const canDelete = actor?.roles.includes("head") ?? false;
+  const moreActions = actor !== null && (avail.step_back.state === "available" || avail.cancel.state === "available" || canDelete);
 
   // Laid out in the order people look for things: what's next, then the
   // checklist, team, caption, links, details, and rarely used actions last.
@@ -140,13 +143,43 @@ export function EventView({
     <div className="grid gap-6">
       {/* Header */}
       <div className="grid gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1.5">
           <span data-testid="event-status" data-status={event.status}>
             <StatusBadge status={event.status} />
           </span>
           <SourceChip source={event.source} />
           <LiveChip coverage={event.coverage} />
           {stuck && <OverdueFlag dueDate={event.due_date} />}
+          {moreActions && (
+            // Not modal: the menu closes as a dialog it opens takes over, and modal menus leave the page unclickable after that hand-off.
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="-my-1.5 ml-auto size-11 text-muted-foreground" aria-label="More actions">
+                  <EllipsisIcon aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                {avail.step_back.state === "available" && (
+                  <DropdownMenuItem className="min-h-11" onSelect={() => setDialog("step_back")}>
+                    <Undo2Icon aria-hidden /> Move back a step
+                  </DropdownMenuItem>
+                )}
+                {avail.cancel.state === "available" && (
+                  <DropdownMenuItem variant="destructive" className="min-h-11" onSelect={() => setDialog("cancel")}>
+                    <XCircleIcon aria-hidden /> Cancel event
+                  </DropdownMenuItem>
+                )}
+                {canDelete && (
+                  <>
+                    {(avail.step_back.state === "available" || avail.cancel.state === "available") && <DropdownMenuSeparator />}
+                    <DropdownMenuItem variant="destructive" className="min-h-11" disabled={pending} onSelect={() => setDeleting(true)}>
+                      <Trash2Icon aria-hidden /> Delete event
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
         <Heading className="text-xl font-semibold leading-tight tracking-tight">{event.title}</Heading>
         <p className="text-sm text-muted-foreground">
@@ -167,24 +200,25 @@ export function EventView({
           <div className="grid gap-2">
             {forward.map((a) => {
               const st = avail[a.type];
-              const fix = st.state === "blocked" ? blockFix(a.type) : null;
-              return (
-                <div key={a.type} className="grid gap-2">
-                  <Button
-                    size="lg"
-                    className="h-11 justify-center"
-                    disabled={st.state === "blocked" || pending}
-                    onClick={() => trigger(a.type)}
-                  >
+              if (st.state !== "blocked") {
+                return (
+                  <Button key={a.type} size="lg" className="h-11 justify-center" disabled={pending} onClick={() => trigger(a.type)}>
                     {actionLabel(a)}
                   </Button>
-                  {st.state === "blocked" && (
-                    <p className="flex items-start gap-2 text-sm font-medium">
-                      <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden /> {st.reason}
-                    </p>
-                  )}
+                );
+              }
+              // Not yet possible: one line saying what it waits for, with the way to fix it if this person can.
+              const fix = blockFix(a.type);
+              return (
+                <div key={a.type} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted px-3 py-2 text-sm">
+                  <p className="flex min-w-0 flex-1 items-start gap-2">
+                    <LockIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <span>
+                      <span className="font-medium">{actionLabel(a)}:</span> <span className="text-muted-foreground">{st.reason}</span>
+                    </span>
+                  </p>
                   {fix && (
-                    <Button variant="outline" className="h-11" onClick={fix.onClick}>
+                    <Button variant="link" className="h-11 px-0 text-primary" onClick={fix.onClick}>
                       {fix.label}
                     </Button>
                   )}
@@ -207,7 +241,7 @@ export function EventView({
             <Tick
               id="coverage"
               label="Coverage confirmed"
-              hint={tickLockReason(event, "set_coverage_confirmed", actor) ?? "Ticked by the head"}
+              hint={tickLockReason(event, "set_coverage_confirmed", actor)}
               checked={event.coverage_confirmed}
               enabled={avail.set_coverage_confirmed.state === "available" && !pending}
               onChange={(v) => run({ type: "set_coverage_confirmed", value: v })}
@@ -217,7 +251,7 @@ export function EventView({
                 <Tick
                   id="photos"
                   label="Photos/Video done"
-                  hint={tickLockReason(event, "set_photos_done", actor) ?? "Ticked by the photographer, videographer, editor or head"}
+                  hint={tickLockReason(event, "set_photos_done", actor)}
                   checked={event.photos_done}
                   enabled={avail.set_photos_done.state === "available" && !pending}
                   onChange={(v) => run({ type: "set_photos_done", value: v })}
@@ -225,7 +259,7 @@ export function EventView({
                 <Tick
                   id="caption"
                   label="Caption done"
-                  hint={tickLockReason(event, "set_caption_done", actor) ?? "Ticked by the writer or head"}
+                  hint={tickLockReason(event, "set_caption_done", actor)}
                   checked={event.caption_done}
                   enabled={avail.set_caption_done.state === "available" && !pending}
                   onChange={(v) => run({ type: "set_caption_done", value: v })}
@@ -318,41 +352,20 @@ export function EventView({
         }
       >
         <dl className="grid gap-2 rounded-lg border p-3 text-sm">
+          {/* The source is in the chips at the top; rows with nothing in them are left out. */}
           <Row label="Coverage" value={COVERAGE_LABELS[event.coverage]} />
-          <Row label="Source" value={event.source ? SOURCE_LABELS[event.source] : "Not set"} />
           <Row label="Posting target" value={formatManila(manilaStartOfDay(event.due_date), "EEE, MMM d")} />
           {requesterHidden ? (
             <Row label="Requested by" value="Sign in to see" muted />
           ) : (
             <>
-              <Row label="Requested by" value={event.requested_by ?? "Not set"} />
-              <Row label="Contact" value={event.contact ?? "Not set"} />
+              {event.requested_by && <Row label="Requested by" value={event.requested_by} />}
+              {event.contact && <Row label="Contact" value={event.contact} />}
             </>
           )}
           {event.notes && <Row label="Notes" value={event.notes} block />}
         </dl>
       </Section>
-
-      {/* Rarely used, so last */}
-      {actor && (moreActions || actor.roles.includes("head")) && (
-        <section aria-label="More actions" className="flex flex-wrap gap-2 border-t pt-4">
-          {avail.step_back.state === "available" && (
-            <Button variant="outline" size="sm" onClick={() => setDialog("step_back")}>
-              <Undo2Icon aria-hidden /> Move back a step
-            </Button>
-          )}
-          {avail.cancel.state === "available" && (
-            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDialog("cancel")}>
-              <XCircleIcon aria-hidden /> Cancel event
-            </Button>
-          )}
-          {actor.roles.includes("head") && (
-            <Button variant="ghost" size="sm" className="text-destructive" disabled={pending} onClick={() => setDeleting(true)}>
-              <Trash2Icon aria-hidden /> Delete event
-            </Button>
-          )}
-        </section>
-      )}
 
       <CommandDialog event={event} type={dialog} onClose={() => setDialog(null)} onSubmit={save} />
       {editing && <EditDetailsDialog event={event} onClose={() => setEditing(false)} onSubmit={save} />}
@@ -401,7 +414,8 @@ function Tick({
 }: {
   id: string;
   label: string;
-  hint: string;
+  /** Why it's locked, or null when this person can tick it. Shown only on a locked, unticked box: it says what's needed. */
+  hint: string | null;
   checked: boolean;
   enabled: boolean;
   onChange: (v: boolean) => void;
@@ -421,7 +435,7 @@ function Tick({
       />
       <span className="grid">
         <span className="text-sm font-medium">{label}</span>
-        <span className="text-xs text-muted-foreground">{hint}</span>
+        {!enabled && !checked && hint && <span className="text-xs text-muted-foreground">{hint}</span>}
       </span>
     </label>
   );
