@@ -128,6 +128,8 @@ The end-to-end tests need local Supabase running and the seed loaded (`pnpm db:r
 
 `delete-restore.spec.ts` covers deleting an event and bringing it back (Undo and Staff → Recently deleted events), the typed confirmation for posted events, and deactivating and deleting accounts.
 
+`accessibility.spec.ts` runs axe (WCAG 2.2 A/AA and best practice) on every main page, signed out and signed in, and fails on any problem. `assign.spec.ts` covers the Needs assignment cards. The design rules these protect, and the current scorecard, are in [docs/design-guidelines.md](docs/design-guidelines.md).
+
 They are safe to rerun. Set `E2E_BASE_URL` to test a server that's already running. If you use a preinstalled Chromium instead of `npx playwright install`, set `PLAYWRIGHT_CHROMIUM_PATH`.
 
 GitHub Actions runs them on every pull request and push to `main` (`.github/workflows/e2e.yml`): it starts local Supabase with the CLI, loads the seed and uploads the Playwright report as an artifact.
@@ -275,6 +277,7 @@ lib/auth/            PIN hashing, sessions, lockout
 supabase/migrations/ SQL schema
 scripts/seed.ts      development seed
 tests/unit, tests/e2e
+docs/design-guidelines.md  UI rules, quality gates and scorecard
 ```
 
 Notifications such as email or SMS are out of scope. To add one, send it from the Server Actions in `app/actions/` after a change is saved; each one has the activity rows it wrote.

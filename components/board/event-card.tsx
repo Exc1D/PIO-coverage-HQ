@@ -62,8 +62,11 @@ export const EventCard = memo(function EventCard({ event, staffById, me, today, 
   const nextUp = waiting.find((w) => isMe(w.who, me)) ?? waiting[0];
   // Only where the work happens (covered and in production: ticking both moves it on), and only ticks
   // this person can use. The drawer has the rest, and explains the locked ones.
+  // At Scheduled the caption tick is for the writer who finished early; everyone else (the head included)
+  // would see it on every upcoming card for no reason, so it's only on the writer's own cards there.
+  const earlyWriter = event.status !== "scheduled" || (me !== null && event.writer_id === me.id);
   const ticks =
-    hasRegular(event.coverage) && TICK_STAGES.includes(event.status)
+    hasRegular(event.coverage) && TICK_STAGES.includes(event.status) && earlyWriter
       ? TICKS.filter((t) => tickLockReason(event, t.cmd, me) === null)
       : [];
 

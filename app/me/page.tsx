@@ -1,8 +1,9 @@
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, PartyPopperIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { DateBlock } from "@/components/app/date-block";
 import { OverdueFlag, StatusBadge } from "@/components/app/labels";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -87,25 +88,34 @@ async function MyWork({ searchParams }: { searchParams: PageProps<"/me">["search
 
       <section aria-labelledby="on-me-h" className="grid gap-2">
         <h2 id="on-me-h" className="text-lg font-semibold tracking-tight">
-          Waiting on you <span className="ml-1 text-base font-normal text-muted-foreground tabular-nums">{onMe.length}</span>
+          Waiting on you <span className="ml-1 rounded-full bg-foreground/[0.06] px-2 py-0.5 align-middle text-sm font-semibold text-muted-foreground tabular-nums">{onMe.length}</span>
         </h2>
         {onMe.length === 0 ? (
-          <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">Nothing is waiting on you right now.</p>
+          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-6 text-center">
+            <span className="flex size-10 items-center justify-center rounded-full bg-green-50 text-green-700">
+              <PartyPopperIcon aria-hidden className="size-5" />
+            </span>
+            <p className="text-sm text-muted-foreground">Nothing is waiting on you right now.</p>
+          </div>
         ) : (
           <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-card">
             {onMe.map(({ event: e, tasks }) => (
               <li key={e.id}>
                 <Link
                   href={`/events/${e.id}`}
-                  className="grid gap-0.5 px-4 py-2.5 transition-colors duration-200 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  className="group flex items-center gap-3 px-4 py-3 transition-colors duration-200 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
-                  <span className="font-medium">{e.title}</span>
-                  {/* The task says what to do, so no status badge as well. */}
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-                    <span className="font-medium text-primary">{tasks.join(" · ")}</span>
-                    <span>· {formatEventDate(e)}</span>
-                    {isStuck(e, today) && <OverdueFlag dueDate={e.due_date} />}
+                  <DateBlock date={e.event_date} />
+                  <span className="grid min-w-0 flex-1 gap-0.5">
+                    <span className="font-medium">{e.title}</span>
+                    {/* The task says what to do, so no status badge as well. */}
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                      <span className="sr-only">{formatEventDate(e)}</span>
+                      <span className="font-medium text-primary">{tasks.join(" · ")}</span>
+                      {isStuck(e, today) && <OverdueFlag dueDate={e.due_date} />}
+                    </span>
                   </span>
+                  <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground/60 transition-transform duration-150 group-hover:translate-x-0.5" />
                 </Link>
               </li>
             ))}

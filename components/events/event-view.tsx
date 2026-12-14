@@ -134,6 +134,9 @@ export function EventView({
     return null;
   };
   const Heading = headingLevel;
+  // Section headings sit one level under the title: h2 on the full page, h3 in the drawer.
+  const sub = headingLevel === "h1" ? "h2" : "h3";
+  const SubSub = headingLevel === "h1" ? "h3" : "h4";
 
   const trigger = (type: CommandType) => (isInput(type) ? openDialog(type) : run({ type } as CommandPayload));
 
@@ -276,7 +279,7 @@ export function EventView({
 
           {/* Checklist */}
           {event.status !== "cancelled" && (
-            <Section title="Checklist" id="progress-h" icon={ListChecksIcon}>
+            <Section level={sub} title="Checklist" id="progress-h" icon={ListChecksIcon}>
               <div className="-mx-1 grid gap-1">
                 <Tick
                   id="coverage"
@@ -316,11 +319,11 @@ export function EventView({
           )}
 
           {/* Team */}
-          <Section title="Team" id="team-h" icon={UsersIcon}>
+          <Section level={sub} title="Team" id="team-h" icon={UsersIcon}>
             {regularSlots.length > 0 && <dl className="grid gap-3 sm:grid-cols-2">{regularSlots.map(teamRow)}</dl>}
             {liveSlots.length > 0 && (
               <div className={cn("grid gap-2", regularSlots.length > 0 && "mt-2 border-t pt-3")}>
-                {regularSlots.length > 0 && <h4 className="text-xs font-medium text-muted-foreground">Live stream</h4>}
+                {regularSlots.length > 0 && <SubSub className="text-xs font-medium text-muted-foreground">Live stream</SubSub>}
                 <dl className="grid gap-3 sm:grid-cols-2">{liveSlots.map(teamRow)}</dl>
               </div>
             )}
@@ -333,7 +336,7 @@ export function EventView({
 
           {/* Caption */}
           {regular && (
-            <Section title="Caption" id="caption-h" icon={TextIcon}>
+            <Section level={sub} title="Caption" id="caption-h" icon={TextIcon}>
               <CaptionPanel
                 event={event}
                 avail={avail}
@@ -348,7 +351,7 @@ export function EventView({
           )}
 
           {/* Links: the Drive folder and the Facebook post */}
-          <Section title="Links" id="links-h" icon={LinkIcon}>
+          <Section level={sub} title="Links" id="links-h" icon={LinkIcon}>
             <DriveLink
               label={regular ? "Photos and video" : "Recording"}
               url={event.drive_folder_url}
@@ -383,6 +386,7 @@ export function EventView({
         <div className="grid min-w-0 gap-4">
           {/* Details: what the header doesn't already show */}
           <Section
+            level={sub}
             title="Details"
             id="details-h"
             icon={InfoIcon}
@@ -430,12 +434,14 @@ export function EventView({
 }
 
 function Section({
+  level: H,
   title,
   id,
   icon: Icon,
   action,
   children,
 }: {
+  level: "h2" | "h3";
   title: string;
   id: string;
   icon?: LucideIcon;
@@ -445,10 +451,10 @@ function Section({
   return (
     <section className="grid gap-3 rounded-xl border bg-card p-4 shadow-card" aria-labelledby={id}>
       <div className="-my-1 flex min-h-8 items-center justify-between gap-2">
-        <h3 id={id} tabIndex={-1} className="flex scroll-mt-20 items-center gap-2 text-sm font-semibold outline-none">
+        <H id={id} tabIndex={-1} className="flex scroll-mt-20 items-center gap-2 text-sm font-semibold outline-none">
           {Icon && <Icon aria-hidden className="size-4 text-muted-foreground" />}
           {title}
-        </h3>
+        </H>
         {action}
       </div>
       {children}

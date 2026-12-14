@@ -138,7 +138,8 @@ export function Board({ events, staff, me, today }: Props) {
   const dialogEvent = dialog ? events.find((e) => e.id === dialog.event.id) ?? dialog.event : null;
   const cardsIn = (status: Status) => worstFirst(visible.filter((e) => e.status === status), today);
   // Switching view or filters can drop the marked column, so fall back to the first.
-  const currentColumn = inView && columns.includes(inView) ? inView : columns[0];
+  // Empty columns fold to a strip, so the first column with cards is the one on screen.
+  const currentColumn = inView && columns.includes(inView) ? inView : (columns.find((c) => cardsIn(c).length > 0) ?? columns[0]);
 
   // Phones show one column at a time; track which one so the strip above can mark it.
   function onColumnsScroll(e: React.UIEvent<HTMLDivElement>) {
@@ -319,7 +320,7 @@ function Column({
   const { setNodeRef, isOver } = useDroppable({ id: status });
   if (collapsed) {
     return (
-      <section
+      <div
         ref={setNodeRef}
         id={`column-${status}`}
         role="listitem"
@@ -335,11 +336,11 @@ function Column({
       >
         <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: STATUS_ACCENT[status] }} />
         <h2 className="text-xs font-medium text-muted-foreground [writing-mode:vertical-rl]">{STATUS_LABELS[status]}</h2>
-      </section>
+      </div>
     );
   }
   return (
-    <section
+    <div
       ref={setNodeRef}
       id={`column-${status}`}
       role="listitem"
@@ -360,6 +361,6 @@ function Column({
         <span className="min-w-6 rounded-full bg-background px-2 py-0.5 text-center text-xs font-semibold tabular-nums text-muted-foreground shadow-xs ring-1 ring-black/5">{count}</span>
       </header>
       <div className="flex flex-1 flex-col gap-2 px-2 pb-2">{children}</div>
-    </section>
+    </div>
   );
 }

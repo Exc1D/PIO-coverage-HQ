@@ -8,15 +8,15 @@ import { cn } from "@/lib/utils";
 /** The latest few; older entries fold away, since most visits only need what just happened. */
 const SHOWN = 5;
 
-export function ActivityTimeline({ activity, staff }: { activity: ActivityRow[]; staff: Staff[] }) {
+export function ActivityTimeline({ activity, staff, level: H = "h3" }: { activity: ActivityRow[]; staff: Staff[]; level?: "h2" | "h3" }) {
   const nameOf = (id: string | null | undefined) => staffName(staff, id) ?? "nobody";
 
   return (
     <section className="grid gap-3 rounded-xl border bg-card p-4 shadow-card" aria-labelledby="activity-h">
-      <h3 id="activity-h" className="flex items-center gap-2 text-sm font-semibold">
+      <H id="activity-h" className="flex items-center gap-2 text-sm font-semibold">
         <HistoryIcon aria-hidden className="size-4 text-muted-foreground" />
         Activity
-      </h3>
+      </H>
       {activity.length === 0 ? (
         <p className="text-sm text-muted-foreground">No activity yet.</p>
       ) : (

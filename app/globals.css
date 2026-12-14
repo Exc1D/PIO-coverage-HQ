@@ -14,8 +14,9 @@
   --card-foreground: oklch(0.145 0.008 257);
   --popover: oklch(0.995 0.002 257);
   --popover-foreground: oklch(0.145 0.008 257);
-  /* System-style blue (#0071e3): white text on it passes WCAG AA. */
-  --primary: oklch(0.556 0.204 256.9);
+  /* Deep system blue (#005ed7). Blue text on it must pass 4.5:1 on white (5.8), the canvas (5.3) and its own
+     7-12% tints (4.8+), which is where "your turn" lines sit. A lighter blue (#006de7) failed on those. */
+  --primary: oklch(0.51 0.204 256.9);
   --primary-foreground: oklch(0.985 0.002 257);
   --secondary: oklch(0.97 0.004 257);
   --secondary-foreground: oklch(0.205 0.008 257);
@@ -28,7 +29,7 @@
   /* Field outlines: 4.6:1 on cards, 4.2:1 on the canvas (WCAG 1.4.11 asks for 3:1). Staff read these
      outdoors, so they stay well above the minimum. --border is only for decorative dividers. */
   --input: oklch(0.56 0.012 257);
-  --ring: oklch(0.556 0.204 256.9);
+  --ring: oklch(0.51 0.204 256.9);
 
   /* Motion: --ease-ios is a fast start and a long settle, with no overshoot. This is a tool people
      are working in, so nothing bounces and nothing keeps them waiting. */

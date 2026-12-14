@@ -300,15 +300,20 @@ const firstName = (displayName: string) => displayName.trim().split(/\s+/)[0] ??
 function DashboardSkeleton() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8" aria-busy="true" aria-label="Loading the dashboard">
-      <Skeleton className="h-10 w-56" />
+      {/* Same shapes and heights as the dashboard, so nothing jumps when it arrives. */}
+      <div className="grid gap-2">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-9 w-72" />
+        <Skeleton className="h-4 w-96 max-w-full" />
+      </div>
       <div className="grid gap-3">
         {/* Three tiles, as most staff see it; only the head gets a fourth. */}
         <div className="grid grid-cols-3 gap-3">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-20" />
+            <Skeleton key={i} className="h-[134px] rounded-xl" />
           ))}
         </div>
-        <Skeleton className="h-72" />
+        <Skeleton className="h-96 rounded-xl" />
       </div>
     </div>
   );

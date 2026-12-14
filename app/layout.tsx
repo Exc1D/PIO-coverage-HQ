@@ -27,15 +27,16 @@ export default function RootLayout({ children, drawer }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:ring-2 focus:ring-ring"
-        >
-          Skip to content
-        </a>
         {/* usePathname() needs Suspense on dynamic routes; the fallback is the normal header. */}
+        {/* The skip link and header go together: the public form has neither, so there's nothing to skip. */}
         <Suspense fallback={<SiteHeader />}>
           <HideOnPublic>
+            <a
+              href="#main"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:ring-2 focus:ring-ring"
+            >
+              Skip to content
+            </a>
             <SiteHeader />
           </HideOnPublic>
         </Suspense>

@@ -161,7 +161,13 @@ async function Report({ searchParams }: { searchParams: PageProps<"/reports">["s
             No events were posted in {period.label}.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-xl border print:overflow-visible print:rounded-none print:border-0">
+          // Scrolls sideways on phones, so it takes focus: arrow keys can then scroll it.
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Posted events table, scrolls sideways"
+            className="overflow-x-auto rounded-xl border bg-card shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:overflow-visible print:rounded-none print:border-0 print:shadow-none"
+          >
             <table className="w-full min-w-[900px] text-sm print:min-w-0 print:text-[10pt]">
               <thead className="border-b bg-muted/50 print:bg-transparent">
                 <tr>
@@ -238,7 +244,12 @@ async function Report({ searchParams }: { searchParams: PageProps<"/reports">["s
           Work by person
         </h2>
         <p className="text-sm text-muted-foreground print:text-black">Counted only from events posted in {period.label}.</p>
-        <div className="overflow-x-auto rounded-xl border print:overflow-visible print:rounded-none print:border-0">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Work by person table, scrolls sideways"
+          className="overflow-x-auto rounded-xl border bg-card shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:overflow-visible print:rounded-none print:border-0 print:shadow-none"
+        >
           <table className="w-full min-w-[720px] text-sm print:min-w-0 print:text-[10pt]">
             <thead className="border-b bg-muted/50 print:bg-transparent">
               <tr>

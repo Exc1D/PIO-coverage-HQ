@@ -8,12 +8,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { DateBlock } from "@/components/app/date-block";
 import { OverdueFlag, SourceChip } from "@/components/app/labels";
 import { partyName } from "@/components/app/waiting-on";
 import { Peek } from "@/components/app/peek";
 import { EventPeek } from "@/components/events/event-peek";
 import { formatEventDate, formatTime } from "@/lib/format";
-import { formatManila, manilaStartOfDay } from "@/lib/time";
 import { isStuck } from "@/lib/metrics";
 import { partyKey, waitingByParty } from "@/lib/waiting";
 import type { EventRow, Staff } from "@/lib/types";
@@ -306,23 +306,6 @@ export function EventList({
   );
 }
 
-
-/** A calendar-leaf date: weekday over day number, so a list scans by date at a glance. */
-export function DateBlock({ date, className }: { date: string; className?: string }) {
-  const day = manilaStartOfDay(date);
-  return (
-    <span
-      aria-hidden
-      className={cn("flex w-11 shrink-0 flex-col items-center overflow-hidden rounded-lg border bg-background text-center shadow-xs", className)}
-    >
-      <span className="w-full bg-foreground/[0.05] py-px text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-        {formatManila(day, "MMM")}
-      </span>
-      <span className="text-lg leading-6 font-semibold tabular-nums">{formatManila(day, "d")}</span>
-      <span className="pb-0.5 text-[10px] leading-3 text-muted-foreground">{formatManila(day, "EEE")}</span>
-    </span>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Waiting on: who is holding up production right now

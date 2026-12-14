@@ -49,20 +49,30 @@ export async function EventDetail({ id, headingLevel }: { id: string; headingLev
       headingLevel={headingLevel}
       captionRevisions={revisions}
       captionFeedback={me ? openCaptionFeedback(activity) : null}
-      aside={me && <ActivityTimeline activity={activity} staff={staff} />}
+      aside={me && <ActivityTimeline activity={activity} staff={staff} level={headingLevel === "h1" ? "h2" : "h3"} />}
     />
   );
 }
 
 export function EventDetailSkeleton() {
   return (
-    <div className="grid gap-4" aria-busy="true" aria-label="Loading event">
-      <Skeleton className="h-5 w-40" />
-      <Skeleton className="h-7 w-3/4" />
-      <Skeleton className="h-4 w-1/2" />
-      <Skeleton className="h-11 w-full" />
-      <Skeleton className="h-32 w-full" />
-      <Skeleton className="h-40 w-full" />
+    <div className="@container" aria-busy="true" aria-label="Loading event">
+      <div className="grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_22rem] @4xl:items-start">
+        <div className="grid gap-4">
+          <div className="mb-1 grid gap-2">
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-8 w-3/4" />
+            <Skeleton className="h-5 w-1/2" />
+          </div>
+          <Skeleton className="h-44 rounded-xl" />
+          <Skeleton className="h-40 rounded-xl" />
+          <Skeleton className="h-56 rounded-xl" />
+        </div>
+        <div className="grid gap-4">
+          <Skeleton className="h-48 rounded-xl" />
+          <Skeleton className="h-32 rounded-xl" />
+        </div>
+      </div>
     </div>
   );
 }
