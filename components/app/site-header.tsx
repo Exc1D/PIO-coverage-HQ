@@ -46,14 +46,27 @@ export async function RoleTabBar() {
   return <TabBar audience={audience(await getCurrentStaff())} />;
 }
 
-/** Signed out: one "Sign in" button. Signed in: the account menu (My work, Staff for the head, Sign out). */
+/**
+ * Signed out: the request form link (organisers land on any page from a shared link) and "Sign in".
+ * Signed in: the account menu (My work, Staff for the head, the request form, Sign out).
+ */
 async function SessionBadge() {
   const staff = await getCurrentStaff();
   if (!staff) {
     return (
-      <Button asChild size="sm" variant="outline" className="min-h-11 rounded-full px-4">
-        <Link href="/login">Sign in</Link>
-      </Button>
+      <div className="flex items-center gap-1">
+        <Button asChild size="sm" variant="ghost" className="min-h-11 rounded-full px-3">
+          {/* Shortened on phones to keep the header on one line; the full name stays for screen readers. */}
+          <Link href="/request">
+            <span>
+              Request<span className="max-sm:sr-only"> coverage</span>
+            </span>
+          </Link>
+        </Button>
+        <Button asChild size="sm" variant="outline" className="min-h-11 rounded-full px-4">
+          <Link href="/login">Sign in</Link>
+        </Button>
+      </div>
     );
   }
   return <AccountMenu name={staff.display_name} roles={staff.roles} />;

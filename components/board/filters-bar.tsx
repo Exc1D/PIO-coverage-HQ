@@ -31,8 +31,8 @@ export function FiltersBar({ staff, viewOnly, leading }: { staff: Staff[]; viewO
   const count = filterCount(f);
   // Opens by itself when the page loads filtered; after that only the person opens or
   // closes it, so clearing the last filter doesn't fold the panel away mid-edit. Arriving from a
-  // dashboard link (stuck, or one stage) stays folded: on a phone the panel would push the cards off screen.
-  const [open, setOpen] = useState(hasFilters({ ...f, stuck: false, status: null }));
+  // dashboard tile (Late, or Next 7 days) or a link to one stage stays folded: on a phone the panel would push the cards off screen.
+  const [open, setOpen] = useState(hasFilters({ ...f, stuck: false, status: null, from: null, to: null }));
   const urlSearch = params.get("q");
   // Signed-out viewers only get filters once a shared link or a search needs them, so the cards come first on a phone.
   // Stays once shown, so emptying the box mid-edit doesn't make the page jump.
@@ -53,38 +53,41 @@ export function FiltersBar({ staff, viewOnly, leading }: { staff: Staff[]; viewO
       <div className="flex flex-wrap items-center gap-2">
         {/* Phones: the view switch gets its own row, and the search and Filters share the next. */}
         {leading && <div className="basis-full sm:basis-auto">{leading}</div>}
-        <div className="relative min-w-0 flex-1">
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input
-            ref={search}
-            type="search"
-            aria-label="Search events by name"
-            placeholder="Search events"
-            className="h-11 bg-background pl-9"
-            defaultValue={urlSearch ?? ""}
-            onChange={(e) => setParam("q", e.target.value || null)}
-          />
+        {/* Search and Filters stay together, with a real minimum width: short of room they wrap to their own row rather than squeeze the box. */}
+        <div className="flex min-w-[min(20rem,100%)] flex-1 items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input
+              ref={search}
+              type="search"
+              aria-label="Search events by name"
+              placeholder="Search events"
+              className="h-11 bg-background pl-9"
+              defaultValue={urlSearch ?? ""}
+              onChange={(e) => setParam("q", e.target.value || null)}
+            />
+          </div>
+          {show && (
+            <Button
+              type="button"
+              variant="outline"
+              aria-expanded={open}
+              aria-controls="board-filters"
+              onClick={() => setOpen(!open)}
+              className={cn("h-11 shrink-0", open && "bg-accent")}
+            >
+              <FilterIcon aria-hidden />
+              <span>Filters</span>
+              {count > 0 && (
+                <span className="rounded-full bg-primary px-1.5 text-xs leading-5 text-primary-foreground tabular-nums">
+                  <span className="sr-only">, </span>
+                  {count}
+                  <span className="sr-only"> on</span>
+                </span>
+              )}
+            </Button>
+          )}
         </div>
-        {show && (
-          <Button
-            type="button"
-            variant="outline"
-            aria-expanded={open}
-            aria-controls="board-filters"
-            onClick={() => setOpen(!open)}
-            className={cn("h-11 shrink-0", open && "bg-accent")}
-          >
-            <FilterIcon aria-hidden />
-            <span>Filters</span>
-            {count > 0 && (
-              <span className="rounded-full bg-primary px-1.5 text-xs leading-5 text-primary-foreground tabular-nums">
-                <span className="sr-only">, </span>
-                {count}
-                <span className="sr-only"> on</span>
-              </span>
-            )}
-          </Button>
-        )}
       </div>
       {show && open && (
         <div id="board-filters" className="grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-7">

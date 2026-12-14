@@ -27,6 +27,7 @@ const CONFIRM_WORD = "delete";
  * the word "delete" typed. `inDrawer` decides where to go after: the drawer
  * closes back to the page underneath, the full page goes to the board.
  * `onCancelInstead` (when cancelling is allowed) offers the reversible option.
+ * `onCloseAutoFocus` sets where focus goes on close, since the menu item that opened it is gone.
  */
 export function DeleteEventDialog({
   event,
@@ -34,12 +35,14 @@ export function DeleteEventDialog({
   inDrawer,
   onClose,
   onCancelInstead,
+  onCloseAutoFocus,
 }: {
   event: Pick<EventRow, "id" | "title" | "version" | "status">;
   open: boolean;
   inDrawer: boolean;
   onClose: () => void;
   onCancelInstead?: () => void;
+  onCloseAutoFocus?: (e: Event) => void;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -100,7 +103,7 @@ export function DeleteEventDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !pending && close()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
         <form
           className="grid gap-4"
           onSubmit={(e) => {

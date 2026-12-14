@@ -11,7 +11,7 @@ import {
   Undo2Icon,
   XCircleIcon,
 } from "lucide-react";
-import { useOptimistic, useState } from "react";
+import { useOptimistic, useRef, useState } from "react";
 import { scrollBehavior } from "@/components/app/use-flip";
 import { LiveChip, OverdueFlag, SourceChip, StatusBadge } from "@/components/app/labels";
 import { WaitingOn } from "@/components/app/waiting-on";
@@ -86,6 +86,19 @@ export function EventView({
   const [dialog, setDialog] = useState<InputCommand | null>(null);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // A dialog opened from More actions outlives the menu item that opened it, so on close focus
+  // goes back to the menu button instead of falling to the page body.
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const fromMenu = useRef(false);
+  const openDialog = (type: InputCommand, viaMenu = false) => {
+    fromMenu.current = viaMenu;
+    setDialog(type);
+  };
+  const focusMoreButton = (e: Event) => {
+    if (!fromMenu.current) return;
+    e.preventDefault();
+    moreButton.current?.focus();
+  };
   const avail = availability(event, actor);
   const run = (payload: CommandPayload) => runCommand(event, payload, setOptimistic);
   // For forms: no optimistic update, so the form's own contents don't change behind it while it saves.
@@ -109,7 +122,7 @@ export function EventView({
   };
   const Heading = headingLevel;
 
-  const trigger = (type: CommandType) => (isInput(type) ? setDialog(type) : run({ type } as CommandPayload));
+  const trigger = (type: CommandType) => (isInput(type) ? openDialog(type) : run({ type } as CommandPayload));
 
   const forward = FORWARD.filter((a) => avail[a.type].state !== "hidden");
   // A live-only event has no article: no photos/caption to produce, and its post is the live video.
@@ -154,25 +167,28 @@ export function EventView({
             // Not modal: the menu closes as a dialog it opens takes over, and modal menus leave the page unclickable after that hand-off.
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="-my-1.5 ml-auto size-11 text-muted-foreground" aria-label="More actions">
+                <Button ref={moreButton} variant="ghost" size="icon" className="-my-1.5 ml-auto size-11 text-muted-foreground" aria-label="More actions">
                   <EllipsisIcon aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
                 {avail.step_back.state === "available" && (
-                  <DropdownMenuItem className="min-h-11" onSelect={() => setDialog("step_back")}>
+                  <DropdownMenuItem className="min-h-11" onSelect={() => openDialog("step_back", true)}>
                     <Undo2Icon aria-hidden /> Move back a step
                   </DropdownMenuItem>
                 )}
                 {avail.cancel.state === "available" && (
-                  <DropdownMenuItem variant="destructive" className="min-h-11" onSelect={() => setDialog("cancel")}>
+                  <DropdownMenuItem variant="destructive" className="min-h-11" onSelect={() => openDialog("cancel", true)}>
                     <XCircleIcon aria-hidden /> Cancel event
                   </DropdownMenuItem>
                 )}
                 {canDelete && (
                   <>
                     {(avail.step_back.state === "available" || avail.cancel.state === "available") && <DropdownMenuSeparator />}
-                    <DropdownMenuItem variant="destructive" className="min-h-11" disabled={pending} onSelect={() => setDeleting(true)}>
+                    <DropdownMenuItem variant="destructive" className="min-h-11" disabled={pending} onSelect={() => {
+                        fromMenu.current = true;
+                        setDeleting(true);
+                      }}>
                       <Trash2Icon aria-hidden /> Delete event
                     </DropdownMenuItem>
                   </>
@@ -210,7 +226,7 @@ export function EventView({
               // Not yet possible: one line saying what it waits for, with the way to fix it if this person can.
               const fix = blockFix(a.type);
               return (
-                <div key={a.type} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted px-3 py-2 text-sm">
+                <div key={a.type} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-2 text-sm">
                   <p className="flex min-w-0 flex-1 items-start gap-2">
                     <LockIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                     <span>
@@ -228,7 +244,7 @@ export function EventView({
           </div>
         )}
         {actor && avail.request_caption_changes.state === "available" && (
-          <Button variant="outline" className="h-11" disabled={pending} onClick={() => setDialog("request_caption_changes")}>
+          <Button variant="outline" className="h-11" disabled={pending} onClick={() => openDialog("request_caption_changes")}>
             <MessageSquareWarningIcon aria-hidden /> Request caption changes
           </Button>
         )}
@@ -330,7 +346,7 @@ export function EventView({
                 </Button>
               )}
               {avail.reschedule_post.state === "available" && (
-                <Button variant="ghost" size="sm" onClick={() => setDialog("reschedule_post")}>
+                <Button variant="ghost" size="sm" onClick={() => openDialog("reschedule_post")}>
                   Change posting time
                 </Button>
               )}
@@ -352,22 +368,22 @@ export function EventView({
         }
       >
         <dl className="grid gap-2 rounded-lg border p-3 text-sm">
-          {/* The source is in the chips at the top; rows with nothing in them are left out. */}
+          {/* The source is in the chips at the top. Notes are left out when empty; a missing requester or contact says so, for staff to chase. */}
           <Row label="Coverage" value={COVERAGE_LABELS[event.coverage]} />
           <Row label="Posting target" value={formatManila(manilaStartOfDay(event.due_date), "EEE, MMM d")} />
           {requesterHidden ? (
             <Row label="Requested by" value="Sign in to see" muted />
           ) : (
             <>
-              {event.requested_by && <Row label="Requested by" value={event.requested_by} />}
-              {event.contact && <Row label="Contact" value={event.contact} />}
+              <Row label="Requested by" value={event.requested_by ?? "Not set"} />
+              <Row label="Contact" value={event.contact ?? "Not set"} />
             </>
           )}
           {event.notes && <Row label="Notes" value={event.notes} block />}
         </dl>
       </Section>
 
-      <CommandDialog event={event} type={dialog} onClose={() => setDialog(null)} onSubmit={save} />
+      <CommandDialog event={event} type={dialog} onClose={() => setDialog(null)} onSubmit={save} onCloseAutoFocus={focusMoreButton} />
       {editing && <EditDetailsDialog event={event} onClose={() => setEditing(false)} onSubmit={save} />}
       {/* The drawer renders the heading as h2, the full page as h1. */}
       <DeleteEventDialog
@@ -376,6 +392,7 @@ export function EventView({
         inDrawer={headingLevel === "h2"}
         onClose={() => setDeleting(false)}
         onCancelInstead={avail.cancel.state === "available" ? () => setDialog("cancel") : undefined}
+        onCloseAutoFocus={focusMoreButton}
       />
     </div>
   );
@@ -414,7 +431,7 @@ function Tick({
 }: {
   id: string;
   label: string;
-  /** Why it's locked, or null when this person can tick it. Shown only on a locked, unticked box: it says what's needed. */
+  /** Why it's locked, or null when this person can tick it. Shown on any locked box, ticked or not, so it says why it can't change. */
   hint: string | null;
   checked: boolean;
   enabled: boolean;
@@ -435,7 +452,7 @@ function Tick({
       />
       <span className="grid">
         <span className="text-sm font-medium">{label}</span>
-        {!enabled && !checked && hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+        {!enabled && hint && <span className="text-xs text-muted-foreground">{hint}</span>}
       </span>
     </label>
   );

@@ -34,7 +34,8 @@ const TICKS = [
   { field: "caption_done", label: "Caption", cmd: "set_caption_done" },
 ] as const;
 
-const TICK_STAGES: readonly Status[] = ["covered", "in_production"];
+// Caption opens at Scheduled, so a writer who finishes early can tick it; Photos/Video waits for Covered (tickLockReason hides it before).
+const TICK_STAGES: readonly Status[] = ["scheduled", "covered", "in_production"];
 
 // ponytail: a fixed line for "badly late" so a board full of stuck cards isn't all red. Tune it here if it marks too many or too few.
 const VERY_LATE_DAYS = 7;

@@ -96,6 +96,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
   const personCard = (title: string, description: string, data: typeof written) => (
     <ChartCard
       bare
+      headingLevel="h4"
       title={title}
       description={description}
       table={{ head: ["Person", "Count"], rows: data.map((d) => [d.name, d.detail ? `${d.value} (${d.detail})` : d.value]) }}
@@ -141,11 +142,13 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
           <CountTile label="Late" value={stuck.length} href="/board?view=all&stuck=1" tone="alert" />
           {showNeeds && <CountTile label="Need assignment" value={needs.length} href="/needs-assignment" tone="warn" />}
           <CountTile label="In progress" value={s.inPipeline} href="/board?view=all" />
-          <CountTile label="Next 7 days" value={next7.length} href="/calendar" />
+          {/* The board, filtered to exactly these dates: the calendar opens on the month, which can miss some near its end. */}
+          <CountTile label="Next 7 days" value={next7.length} href={`/board?view=all&from=${today}&to=${addDays(today, 6)}`} />
         </div>
 
         <EventList
           title="Waiting on you"
+          headingLevel="h3"
           description="Most days late first"
           events={onMe.map((x) => x.event)}
           staff={staff}
@@ -157,6 +160,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
               {isStuck(e, today) && <OverdueFlag dueDate={e.due_date} />}
             </>
           )}
+          href={{ label: "My work", to: "/me" }}
           moreHref="/me"
         />
 
@@ -164,11 +168,11 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
         <details className="group">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-90" />
-            <span className="text-sm font-semibold">Team queue</span>
+            <h3 className="text-sm font-semibold">Team queue</h3>
             <span className="text-sm text-muted-foreground">Who acts next on each event</span>
           </summary>
           <div className="mt-2">
-            <WaitingBoard events={events} staff={staff} today={today} />
+            <WaitingBoard events={events} staff={staff} today={today} headingLevel="h4" />
           </div>
         </details>
       </section>
@@ -196,6 +200,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
           <ChartCard
             title="Posts by source"
+            headingLevel="h3"
             description="Published this period"
             table={{ head: ["Source", "Posts", "Share"], rows: donut.map((d) => [d.label, d.value, pct(d.value)]) }}
           >
@@ -272,8 +277,9 @@ function DashboardSkeleton() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8" aria-busy="true" aria-label="Loading the dashboard">
       <Skeleton className="h-10 w-56" />
       <div className="grid gap-3">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
+        {/* Three tiles, as most staff see it; only the head gets a fourth. */}
+        <div className="grid grid-cols-3 gap-3">
+          {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-20" />
           ))}
         </div>

@@ -10,6 +10,9 @@ import { partyKey, waitingByParty } from "@/lib/waiting";
 import type { EventRow, Staff } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+/** So a card's heading fits the outline of the page it's on. */
+type HeadingLevel = "h2" | "h3" | "h4";
+
 // ---------------------------------------------------------------------------
 // Stat tile: label, value, optional delta vs the previous period
 // ---------------------------------------------------------------------------
@@ -62,6 +65,7 @@ export function ChartCard({
   table,
   className,
   bare = false,
+  headingLevel: Heading = "h2",
 }: {
   title: string;
   description?: string;
@@ -70,10 +74,11 @@ export function ChartCard({
   className?: string;
   /** Inside another card (a tab panel): no shell of its own, and the tab already names it on screen. */
   bare?: boolean;
+  headingLevel?: HeadingLevel;
 }) {
   return (
     <section className={cn("flex flex-col", !bare && "rounded-xl border bg-card p-4", className)} aria-label={title}>
-      <h2 className={cn("text-sm font-semibold", bare && "sr-only")}>{title}</h2>
+      <Heading className={cn("text-sm font-semibold", bare && "sr-only")}>{title}</Heading>
       {description && !bare && <p className="text-xs text-muted-foreground">{description}</p>}
       <div className={cn("flex-1", !bare && "mt-3")}>{children}</div>
       {table && table.rows.length > 0 && (
@@ -160,9 +165,11 @@ export function EventList({
   staff,
   className,
   limit = 8,
+  headingLevel: Heading = "h2",
 }: {
   title: string;
   description: string;
+  headingLevel?: HeadingLevel;
   events: EventRow[];
   /** How many rows to show before "and N more". */
   limit?: number;
@@ -180,9 +187,9 @@ export function EventList({
     <section className={cn("flex flex-col rounded-xl border bg-card", className)} aria-label={title}>
       <header className="flex items-baseline justify-between gap-2 border-b px-4 py-3">
         <div>
-          <h2 className="text-sm font-semibold">
+          <Heading className="text-sm font-semibold">
             {title} <span className="ml-1 font-normal text-muted-foreground tabular-nums">{events.length}</span>
-          </h2>
+          </Heading>
           <p className="text-xs text-muted-foreground">{description}</p>
         </div>
         {href && (
@@ -241,7 +248,18 @@ export function EventList({
 const WAITING_SHOWN = 4;
 
 /** One card per person (or role) that in-progress events are waiting on; most overdue first. */
-export function WaitingBoard({ events, staff, today }: { events: EventRow[]; staff: Staff[]; today: string }) {
+export function WaitingBoard({
+  events,
+  staff,
+  today,
+  headingLevel: Heading = "h3",
+}: {
+  events: EventRow[];
+  staff: Staff[];
+  today: string;
+  /** For each person's card. */
+  headingLevel?: HeadingLevel;
+}) {
   const staffById = new Map(staff.map((s) => [s.id, s]));
   const groups = waitingByParty(events, today)
     .map((g) => ({
@@ -264,7 +282,7 @@ export function WaitingBoard({ events, staff, today }: { events: EventRow[]; sta
         return (
           <li key={partyKey(g.who)} className={cn("flex flex-col rounded-xl border bg-card", g.overdue > 0 && "border-red-200")}>
             <div className="flex items-baseline justify-between gap-2 border-b px-4 py-2.5">
-              <h3 className="truncate text-sm font-semibold">{name.charAt(0).toUpperCase() + name.slice(1)}</h3>
+              <Heading className="truncate text-sm font-semibold">{name.charAt(0).toUpperCase() + name.slice(1)}</Heading>
               <p className="shrink-0 text-xs text-muted-foreground tabular-nums">
                 {g.items.length} waiting
                 {g.overdue > 0 && <span className="font-semibold text-red-700"> · {g.overdue} late</span>}

@@ -253,8 +253,9 @@ export function Board({ events, staff, me, today }: Props) {
               status={status}
               count={cards.length}
               legal={active?.status === status ? null : legal}
-              // Empty columns fold to a strip so the cards are on screen first (a phone shows one column at a time); they still take drops.
-              collapsed={cards.length === 0}
+              // Empty columns fold to a strip so the cards are on screen first (a phone shows one column at a time).
+              // While a card is dragged, an empty column it can go to opens up, so it's an easy target.
+              collapsed={cards.length === 0 && legal !== true}
             >
               {cards.length === 0 ? (
                 <p className="flex flex-col items-center gap-1 py-6 text-center text-xs text-muted-foreground">
