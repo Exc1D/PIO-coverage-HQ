@@ -31,12 +31,15 @@ export function WaitingOn({
   staffById,
   me = null,
   compact = false,
+  more = 0,
   className,
 }: {
   items: Waiting[];
   staffById: Map<string, Staff>;
   me?: { id: string; roles: readonly Role[] } | null;
   compact?: boolean;
+  /** Compact only: how many others it's also waiting on, listed in full on the event. */
+  more?: number;
   className?: string;
 }) {
   if (items.length === 0) return null;
@@ -52,6 +55,7 @@ export function WaitingOn({
             <span className="min-w-0">
               <span className="sr-only">Waiting on </span>
               <span className="font-medium">{isMe(w.who, me) ? "You" : cap(name(w))}:</span> {w.task}
+              {more > 0 && i === items.length - 1 && <span className="whitespace-nowrap text-muted-foreground"> · +{more} more</span>}
             </span>
           </li>
         ))}

@@ -2,26 +2,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { ChevronRightIcon } from "lucide-react";
 import { OverdueFlag, StatusBadge } from "@/components/app/labels";
 import { LazyPersonBars, LazySourceDonut } from "@/components/dashboard/lazy-charts";
-import { ChartCard, EmptyChart, EventList, PipelineBars, StatTile, WaitingBoard } from "@/components/dashboard/parts";
+import { ChartCard, CountTile, EmptyChart, EventList, StatTile, WaitingBoard } from "@/components/dashboard/parts";
 import { PeriodSwitcher } from "@/components/dashboard/period-switcher";
 import { PersonTabs, type PersonTab } from "@/components/dashboard/person-tabs";
 import { ViewOnlyNotice } from "@/components/app/view-only-notice";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentStaff } from "@/lib/auth/session";
-import { SOURCE_COLORS, SOURCE_LABELS, SOURCES, STATUS_LABELS, type Role } from "@/lib/constants";
+import { SOURCE_COLORS, SOURCE_LABELS, SOURCES, type Role } from "@/lib/constants";
 import { listEventsByDate, listEventsForDashboard } from "@/lib/data/events";
 import { listStaff } from "@/lib/data/staff";
 import {
-  daysOverdue,
   isStuck,
   needsAssignment,
   previousPeriod,
   summarize,
-  TEAM_GAP_LABELS,
-  teamGaps,
   upcoming,
   type Credit,
   type Period,
@@ -48,9 +46,6 @@ export default function DashboardPage({ searchParams }: PageProps<"/">) {
     </main>
   );
 }
-
-const NOW_LINK =
-  "inline-flex min-h-11 items-center rounded-sm tabular-nums underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const againstLabel = (p: Period) => (p.kind === "week" ? "last week" : p.kind === "month" ? "last month" : "previous period");
 
@@ -100,6 +95,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
 
   const personCard = (title: string, description: string, data: typeof written) => (
     <ChartCard
+      bare
+      headingLevel="h4"
       title={title}
       description={description}
       table={{ head: ["Person", "Count"], rows: data.map((d) => [d.name, d.detail ? `${d.value} (${d.detail})` : d.value]) }}
@@ -122,7 +119,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
   // Opens on the viewer's own kind of work.
   const myTab = personTabs.find((t) => me.roles.some((r) => t.roles.includes(r)));
 
-  // Assigning is the head's job, so others don't need the list.
+  // Assigning is the head's job, so others don't need the count.
   const showNeeds = me.roles.includes("head");
   const onMe = events
     .map((e) => ({ event: e, tasks: waitingOn(e, today).filter((w) => isMe(w.who, me)).map((w) => w.task) }))
@@ -130,112 +127,65 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
     .sort((a, b) => Number(isStuck(b.event, today)) - Number(isStuck(a.event, today)) || a.event.due_date.localeCompare(b.event.due_date));
   const tasksFor = new Map(onMe.map((x) => [x.event.id, x.tasks]));
 
+  // Two questions, top to bottom: what needs doing now, and how the period went.
+  // Each event is listed once (Waiting on you); everything else is a count that links to the page that lists it.
   return (
     // minmax(0,1fr): an auto grid track grows to fit its widest child, which pushed the page sideways on phones.
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[2rem] font-bold leading-tight tracking-tight sm:text-3xl">HQ Dashboard</h1>
-          <p className="text-sm text-muted-foreground">{period.label}</p>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
+      <h1 className="text-[2rem] font-bold leading-tight tracking-tight sm:text-3xl">HQ Dashboard</h1>
+
+      <section aria-labelledby="now-h" className="grid grid-cols-[minmax(0,1fr)] gap-3">
+        <h2 id="now-h" className="sr-only">
+          Right now
+        </h2>
+        <div className={cn("grid gap-3", showNeeds ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
+          <CountTile label="Late" value={stuck.length} href="/board?view=all&stuck=1" tone="alert" />
+          {showNeeds && <CountTile label="Need assignment" value={needs.length} href="/needs-assignment" tone="warn" />}
+          <CountTile label="In progress" value={s.inPipeline} href="/board?view=all" />
+          {/* The board, filtered to exactly these dates: the calendar opens on the month, which can miss some near its end. */}
+          <CountTile label="Next 7 days" value={next7.length} href={`/board?view=all&from=${today}&to=${addDays(today, 6)}`} />
         </div>
-        <PeriodSwitcher period={period} />
-      </div>
 
-      {/* What needs you comes first. */}
-      <EventList
-        title="Waiting on you"
-        description="Most days late first"
-        events={onMe.map((x) => x.event)}
-        staff={staff}
-        empty="Nothing is waiting on you right now."
-        meta={(e) => (
-          <>
-            <span className="font-medium text-primary">{tasksFor.get(e.id)?.join(" · ")}</span>
-            {isStuck(e, today) && <OverdueFlag dueDate={e.due_date} />}
-          </>
-        )}
-        href={{ label: "My work", to: "/me" }}
-        className="border-primary/30"
-      />
-
-      {/* What's next, in one line. The period's results sit lower down, above the charts. */}
-      <p className="flex flex-wrap gap-x-5 text-sm">
-        <Link href="/board?view=all&stuck=1" className={cn(NOW_LINK, stuck.length > 0 && "font-semibold text-red-700")}>
-          {stuck.length} late
-        </Link>
-        {showNeeds && (
-          <Link href="/needs-assignment" className={cn(NOW_LINK, needs.length > 0 && "font-semibold text-amber-800")}>
-            {needs.length} {needs.length === 1 ? "needs" : "need"} assignment
-          </Link>
-        )}
-        <Link href="/board?view=all" className={NOW_LINK}>
-          {s.inPipeline} in progress
-        </Link>
-      </p>
-
-      <div className={cn("grid gap-3", showNeeds ? "lg:grid-cols-3" : "md:grid-cols-2")}>
-        {showNeeds && (
-          <EventList
-            title="Needs assignment"
-            description="Next 14 days"
-            events={needs}
-            staff={staff}
-            empty="Everyone is assigned."
-            meta={(e) => (
-              <span className="font-medium text-amber-800">
-                {teamGaps(e).map((g) => `No ${TEAM_GAP_LABELS[g]}`).join(" · ")}
-              </span>
-            )}
-            href={{ label: "Assign people", to: "/needs-assignment" }}
-            moreHref="/needs-assignment"
-          />
-        )}
         <EventList
-          title="Late"
-          description="Past the posting target, not yet posted"
-          events={stuck}
+          title="Waiting on you"
+          headingLevel="h3"
+          description="Most days late first"
+          events={onMe.map((x) => x.event)}
           staff={staff}
-          empty="Nothing is late."
-          moreHref="/board?view=all&stuck=1"
+          limit={5}
+          empty="Nothing is waiting on you right now."
           meta={(e) => (
             <>
-              <StatusBadge status={e.status} />
-              <span className="font-medium text-red-700">{daysOverdue(e, today)} day{daysOverdue(e, today) === 1 ? "" : "s"} late</span>
+              <span className="font-medium text-primary">{tasksFor.get(e.id)?.join(" · ")}</span>
+              {isStuck(e, today) && <OverdueFlag dueDate={e.due_date} />}
             </>
           )}
+          href={{ label: "My work", to: "/me" }}
+          moreHref="/me"
         />
-        <EventList
-          title="Next 7 days"
-          description="From today"
-          events={next7}
-          staff={staff}
-          empty="No events in the next 7 days."
-          meta={(e) => <StatusBadge status={e.status} />}
-        />
-      </div>
 
-      {/* The whole team's queue: the head's tool. Staff have their own list at the top, so theirs starts folded. */}
-      <details open={showNeeds || undefined} className="group grid gap-3" aria-labelledby="waiting-h">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-          <h2 id="waiting-h" className="text-lg font-semibold tracking-tight">
-            Waiting on
-          </h2>
-          <span className="text-sm text-muted-foreground">
-            <span className="group-open:hidden">Show the whole team</span>
-            <span className="hidden group-open:inline">Who acts next, most days late first</span>
-          </span>
-        </summary>
-        <div className="mt-3">
-          <WaitingBoard events={events} staff={staff} today={today} />
-        </div>
-      </details>
+        {/* The whole team's queue, folded: one tap away when someone is holding things up. */}
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-90" />
+            <h3 className="text-sm font-semibold">Team queue</h3>
+            <span className="text-sm text-muted-foreground">Who acts next on each event</span>
+          </summary>
+          <div className="mt-2">
+            <WaitingBoard events={events} staff={staff} today={today} headingLevel="h4" />
+          </div>
+        </details>
+      </section>
 
       <section aria-labelledby="results-h" className="grid grid-cols-[minmax(0,1fr)] gap-3">
-        <div>
-          <h2 id="results-h" className="text-lg font-semibold tracking-tight">
-            Results
-          </h2>
-          <p className="text-sm text-muted-foreground">{period.label}</p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="results-h" className="text-xl font-semibold tracking-tight">
+              Results
+            </h2>
+            <p className="text-sm text-muted-foreground">{period.label}</p>
+          </div>
+          <PeriodSwitcher period={period} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <StatTile label="Posts published" value={s.postsPublished} delta={{ value: s.postsPublished - p.postsPublished, against: againstLabel(period) }} />
@@ -246,50 +196,49 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
             hint={s.liveStreams ? `${s.liveStreams} livestreamed` : undefined}
           />
         </div>
-      </section>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <ChartCard
-          title="Posts by source"
-          description="Published this period"
-          table={{ head: ["Source", "Posts", "Share"], rows: donut.map((d) => [d.label, d.value, pct(d.value)]) }}
-        >
-          {total === 0 ? (
-            <EmptyChart>Nothing published in this period yet.</EmptyChart>
-          ) : (
-            <div className="grid items-center gap-4 sm:grid-cols-[200px_1fr]">
-              <LazySourceDonut data={donut} total={total} />
-              <ul className="grid gap-2 text-sm" aria-label="Legend">
-                {donut.map((d) => (
-                  <li key={d.key} className="flex items-center gap-2">
-                    <span aria-hidden className="size-3 shrink-0 rounded-[3px]" style={{ backgroundColor: d.fill }} />
-                    <span className="flex-1">{d.label}</span>
-                    <span className="font-semibold tabular-nums">{d.value}</span>
-                    <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">{pct(d.value)}</span>
-                  </li>
-                ))}
-              </ul>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
+          <ChartCard
+            title="Posts by source"
+            headingLevel="h3"
+            description="Published this period"
+            table={{ head: ["Source", "Posts", "Share"], rows: donut.map((d) => [d.label, d.value, pct(d.value)]) }}
+          >
+            {total === 0 ? (
+              <EmptyChart>Nothing published in this period yet.</EmptyChart>
+            ) : (
+              <div className="grid items-center gap-4 sm:grid-cols-[200px_1fr]">
+                <LazySourceDonut data={donut} total={total} />
+                <ul className="grid gap-2 text-sm" aria-label="Legend">
+                  {donut.map((d) => (
+                    <li key={d.key} className="flex items-center gap-2">
+                      <span aria-hidden className="size-3 shrink-0 rounded-[3px]" style={{ backgroundColor: d.fill }} />
+                      <span className="flex-1">{d.label}</span>
+                      <span className="font-semibold tabular-nums">{d.value}</span>
+                      <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">{pct(d.value)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </ChartCard>
+
+          <section aria-labelledby="work-h" className="grid grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-xl border bg-card p-4">
+            <div>
+              <h3 id="work-h" className="text-sm font-semibold">
+                Work by person
+              </h3>
+              <p className="text-xs text-muted-foreground">From events posted this period</p>
             </div>
-          )}
-        </ChartCard>
-
-        <ChartCard
-          title="Pipeline now"
-          description="Events at each step today"
-          table={{ head: ["Step", "Events"], rows: Object.entries(s.pipeline).map(([k, v]) => [STATUS_LABELS[k as keyof typeof STATUS_LABELS], v]) }}
-        >
-          <PipelineBars counts={s.pipeline} />
-        </ChartCard>
-      </div>
-
-      <section aria-labelledby="work-h" className="grid grid-cols-[minmax(0,1fr)] gap-3">
-        <div>
-          <h2 id="work-h" className="text-lg font-semibold tracking-tight">
-            Work by person
-          </h2>
-          <p className="text-sm text-muted-foreground">From events posted this period.</p>
+            <PersonTabs tabs={personTabs} initial={myTab?.value ?? "written"} />
+          </section>
         </div>
-        <PersonTabs tabs={personTabs} initial={myTab?.value ?? "written"} />
+        <Link
+          href="/reports"
+          className="inline-flex min-h-11 items-center gap-1 justify-self-start rounded-sm text-sm font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Full report <ChevronRightIcon aria-hidden className="size-4" />
+        </Link>
       </section>
     </div>
   );
@@ -325,14 +274,15 @@ async function SignedOutHome({ today }: { today: string }) {
 
 function DashboardSkeleton() {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6" aria-busy="true" aria-label="Loading the dashboard">
-      <div className="flex flex-wrap justify-between gap-3">
-        <Skeleton className="h-12 w-56" />
-        <Skeleton className="h-10 w-64" />
-      </div>
-      <Skeleton className="h-11 w-72 max-w-full" />
-      <div className="grid gap-3 md:grid-cols-2">
-        <Skeleton className="h-72" />
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8" aria-busy="true" aria-label="Loading the dashboard">
+      <Skeleton className="h-10 w-56" />
+      <div className="grid gap-3">
+        {/* Three tiles, as most staff see it; only the head gets a fourth. */}
+        <div className="grid grid-cols-3 gap-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-20" />
+          ))}
+        </div>
         <Skeleton className="h-72" />
       </div>
     </div>

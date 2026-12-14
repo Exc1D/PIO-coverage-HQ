@@ -7,10 +7,11 @@ import { createEvent, isDeleted, signIn, signOut, staffId } from "./helpers";
 
 const unique = (label: string, projectName: string) => `E2E ${label} ${projectName} ${Date.now()}`;
 
-/** Open the event page, press Delete event and return the confirm dialog. */
+/** Open the event page, choose More actions → Delete event and return the confirm dialog. */
 async function openDeleteDialog(page: Page, eventId: string) {
   await page.goto(`/events/${eventId}`);
-  await page.getByRole("button", { name: "Delete event" }).click();
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete event" }).click();
   const dialog = page.getByRole("dialog", { name: "Delete this event?" });
   await expect(dialog).toBeVisible();
   return dialog;
@@ -101,7 +102,8 @@ test("the delete dialog offers cancelling instead, and staff can't delete", asyn
   await signIn(page, "Joel B.");
   await page.goto(`/events/${id}`);
   await expect(page.getByTestId("event-status")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Delete event" })).toHaveCount(0);
+  // Joel can't step back, cancel or delete, so there's no More actions menu at all.
+  await expect(page.getByRole("button", { name: "More actions" })).toHaveCount(0);
 });
 
 test("deactivating lists open work; only accounts with no history can be deleted", async ({ page }, testInfo) => {

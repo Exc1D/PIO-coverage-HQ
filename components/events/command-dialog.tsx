@@ -70,12 +70,15 @@ export function CommandDialog({
   type,
   onClose,
   onSubmit,
+  onCloseAutoFocus,
 }: {
   event: Pick<EventRow, "title" | "status" | "scheduled_post_at" | "cancelled_from_status" | "coverage">;
   type: InputCommand | null;
   onClose: () => void;
   /** Resolves to null once saved, otherwise to the reason it wasn't. */
   onSubmit: (payload: CommandPayload) => Promise<string | null>;
+  /** Where focus goes on close, when the control that opened it is gone (e.g. a menu item). */
+  onCloseAutoFocus?: (e: Event) => void;
 }) {
   const id = useId();
   const open = type !== null;
@@ -134,7 +137,7 @@ export function CommandDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !saving && close()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
         {type && (
           <form onSubmit={submit}>
             <fieldset disabled={saving} className="grid min-w-0 gap-4">

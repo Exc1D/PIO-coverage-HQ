@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { initials, OverdueFlag, SourceChip, StatusBadge } from "@/components/app/labels";
+import { OverdueFlag, StatusBadge } from "@/components/app/labels";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentStaff } from "@/lib/auth/session";
-import { MUNICIPALITY_LABELS, ROLE_LABELS, SLOT_LABELS } from "@/lib/constants";
+import { ROLE_LABELS, SLOT_LABELS } from "@/lib/constants";
 import { listEventsForStaff, listInProgressEvents } from "@/lib/data/events";
 import { isStuck } from "@/lib/metrics";
 import { isMe, waitingOn } from "@/lib/waiting";
@@ -78,16 +78,11 @@ async function MyWork({ searchParams }: { searchParams: PageProps<"/me">["search
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-center gap-4">
-        <span aria-hidden className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground">
-          {initials(me.display_name)}
-        </span>
-        <div className="min-w-0">
-          <Title />
-          <p className="text-sm text-muted-foreground">
-            {me.full_name} · {me.roles.map((r) => ROLE_LABELS[r]).join(", ")}
-          </p>
-        </div>
+      <div className="min-w-0">
+        <Title />
+        <p className="text-sm text-muted-foreground">
+          {me.full_name} · {me.roles.map((r) => ROLE_LABELS[r]).join(", ")}
+        </p>
       </div>
 
       <section aria-labelledby="on-me-h" className="grid gap-2">
@@ -97,22 +92,20 @@ async function MyWork({ searchParams }: { searchParams: PageProps<"/me">["search
         {onMe.length === 0 ? (
           <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">Nothing is waiting on you right now.</p>
         ) : (
-          <ul className="divide-y overflow-hidden rounded-xl border border-primary/30 bg-card">
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
             {onMe.map(({ event: e, tasks }) => (
               <li key={e.id}>
                 <Link
                   href={`/events/${e.id}`}
-                  className="grid gap-1 px-3 py-2.5 transition-colors duration-200 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4"
+                  className="grid gap-0.5 px-4 py-2.5 transition-colors duration-200 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
-                  <span className="grid min-w-0 gap-0.5">
-                    <span className="font-medium">{e.title}</span>
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                      <span className="font-medium text-primary">{tasks.join(" · ")}</span>
-                      <span>· {formatEventDate(e)}</span>
-                      {isStuck(e, today) && <OverdueFlag dueDate={e.due_date} />}
-                    </span>
+                  <span className="font-medium">{e.title}</span>
+                  {/* The task says what to do, so no status badge as well. */}
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                    <span className="font-medium text-primary">{tasks.join(" · ")}</span>
+                    <span>· {formatEventDate(e)}</span>
+                    {isStuck(e, today) && <OverdueFlag dueDate={e.due_date} />}
                   </span>
-                  <StatusBadge status={e.status} className="justify-self-start sm:justify-self-end" />
                 </Link>
               </li>
             ))}
@@ -187,24 +180,21 @@ async function MyWork({ searchParams }: { searchParams: PageProps<"/me">["search
             You weren’t assigned to any events in {monthLabel(month)}.
           </p>
         ) : (
-          <ul className="divide-y overflow-hidden rounded-xl border">
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
             {list.map((e) => (
               <li key={e.id}>
                 <Link
                   href={`/events/${e.id}`}
                   className={cn(
-                    "grid gap-1.5 px-3 py-3 transition-colors duration-200 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-[9.5rem_1fr_auto] sm:items-center sm:gap-4",
+                    "grid gap-1 px-4 py-3 transition-colors duration-200 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-[9.5rem_1fr_auto] sm:items-center sm:gap-4",
                     e.status === "cancelled" && "text-muted-foreground",
                   )}
                 >
                   <span className="text-xs tabular-nums text-muted-foreground sm:text-sm">{formatEventDate(e)}</span>
-                  <span className="grid min-w-0 gap-1">
+                  {/* Your part and where it stands; the place and source are on the event. */}
+                  <span className="grid min-w-0 gap-0.5">
                     <span className={cn("font-medium", e.status === "cancelled" && "line-through decoration-1")}>{e.title}</span>
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                      <span>You: {mySlots(e, me.id).map((s) => SLOT_LABELS[s]).join(", ")}</span>
-                      {e.municipality && <span>· {MUNICIPALITY_LABELS[e.municipality]}</span>}
-                      <SourceChip source={e.source} short />
-                    </span>
+                    <span className="text-sm text-muted-foreground">You: {mySlots(e, me.id).map((s) => SLOT_LABELS[s]).join(", ")}</span>
                   </span>
                   <StatusBadge status={e.status} className="justify-self-start sm:justify-self-end" />
                 </Link>

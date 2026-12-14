@@ -19,37 +19,38 @@ export const SOURCE_SHORT: Record<Source, string> = {
   private: "Private",
 };
 
-/** Source chip: colour plus a text label, so colour is never the only signal. */
+/**
+ * Source: a colour dot plus a text label, so colour is never the only signal. No outline or fill:
+ * it sits on almost every row, and the dot alone carries the colour.
+ */
 export function SourceChip({ source, short = false, className }: { source: Source | null; short?: boolean; className?: string }) {
   if (!source) {
     return (
-      <span className={cn("inline-flex items-center rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground", className)}>
+      <span className={cn("inline-flex items-center gap-1.5 text-xs text-muted-foreground", className)}>
+        <span aria-hidden className="size-2 shrink-0 rounded-full border border-dashed border-muted-foreground" />
         No source
       </span>
     );
   }
   return (
-    <span
-      className={cn("inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium", className)}
-      style={{ borderColor: `${SOURCE_COLORS[source]}55`, backgroundColor: `${SOURCE_COLORS[source]}14` }}
-      title={SOURCE_LABELS[source]}
-    >
+    <span className={cn("inline-flex items-center gap-1.5 text-xs font-medium text-foreground/80", className)} title={SOURCE_LABELS[source]}>
       <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: SOURCE_COLORS[source] }} />
       {short ? SOURCE_SHORT[source] : SOURCE_LABELS[source]}
     </span>
   );
 }
 
+// A tint, no outline. The -100 fills stay visible on white cards without a border.
 const STATUS_TONE: Record<Status, string> = {
-  requested: "bg-slate-100 text-slate-800 border-slate-300",
-  scheduled: "bg-sky-50 text-sky-900 border-sky-200",
-  covered: "bg-indigo-50 text-indigo-900 border-indigo-200",
-  in_production: "bg-amber-50 text-amber-900 border-amber-200",
-  for_proofreading: "bg-yellow-50 text-yellow-900 border-yellow-300",
-  approved: "bg-teal-50 text-teal-900 border-teal-200",
-  scheduled_for_posting: "bg-cyan-50 text-cyan-900 border-cyan-200",
-  posted: "bg-green-50 text-green-900 border-green-300",
-  cancelled: "bg-zinc-100 text-zinc-700 border-zinc-300 line-through decoration-1",
+  requested: "bg-slate-100 text-slate-800",
+  scheduled: "bg-sky-100 text-sky-900",
+  covered: "bg-indigo-100 text-indigo-900",
+  in_production: "bg-amber-100 text-amber-900",
+  for_proofreading: "bg-yellow-100 text-yellow-900",
+  approved: "bg-teal-100 text-teal-900",
+  scheduled_for_posting: "bg-cyan-100 text-cyan-900",
+  posted: "bg-green-100 text-green-900",
+  cancelled: "bg-zinc-100 text-zinc-700 line-through decoration-1",
 };
 
 /** Solid accent per status, for column headers and stripes. Always paired with the status label. */
@@ -67,7 +68,7 @@ export const STATUS_ACCENT: Record<Status, string> = {
 
 export function StatusBadge({ status, className }: { status: Status; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium", STATUS_TONE[status], className)}>
+    <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium", STATUS_TONE[status], className)}>
       {STATUS_LABELS[status]}
     </span>
   );
