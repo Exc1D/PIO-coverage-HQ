@@ -55,7 +55,7 @@ export function NeedsAssignmentList({ events, staff, me, load }: Props) {
         const gaps = teamGaps(e);
         const done = gaps.length === 0;
         return (
-          <li key={e.id} data-flip-id={e.id} className={cn("rounded-xl border bg-card p-4 transition-colors duration-200", done && "border-green-300 bg-green-50/40")}>
+          <li key={e.id} data-flip-id={e.id} className={cn("rounded-xl border bg-card shadow-card p-4 transition-colors duration-200", done && "border-green-300 bg-green-50/40")}>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <Peek href={`/events/${e.id}`} label={e.title} preview={<EventPeek event={e} staffById={staffById} />}>

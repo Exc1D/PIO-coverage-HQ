@@ -80,7 +80,7 @@ async function CalendarLoader({ searchParams }: { searchParams: PageProps<"/cale
     <div className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[2rem] font-bold leading-tight tracking-tight sm:text-3xl">Calendar</h1>
+          <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">Calendar</h1>
           <p className="text-sm text-muted-foreground">
             {view === "events" ? "By event date" : "By posting date"} ·{" "}
             {inMonth} in {formatManila(manilaStartOfDay(`${month}-01`), "MMMM")}

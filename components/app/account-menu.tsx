@@ -24,7 +24,7 @@ export function AccountMenu({ name, roles }: { name: string; roles: Role[] }) {
         aria-label={`Account menu for ${name}`}
         className="group flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full p-0.5 transition-colors duration-200 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:opacity-60 data-[state=open]:bg-accent sm:pr-1.5"
       >
-        <span aria-hidden className="inline-flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+        <span aria-hidden className="inline-flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]">
           {initials(name)}
         </span>
         <ChevronDownIcon

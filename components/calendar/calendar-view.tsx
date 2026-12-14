@@ -60,12 +60,13 @@ function Chip({ item, alignRight }: { item: CalItem; alignRight: boolean }) {
         <Link
           href={`/events/${item.id}`}
           prefetch={false}
-          className="flex items-center gap-1 rounded-[4px] bg-muted/60 px-1 py-0.5 text-xs leading-5 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          // Tinted with the source colour and edged in it, like a calendar app; the label and legend name the source.
+          style={{ backgroundColor: `color-mix(in oklab, ${color} 11%, transparent)`, boxShadow: `inset 2.5px 0 0 ${color}` }}
+          className="flex items-center gap-1 rounded-[5px] py-0.5 pr-1 pl-1.5 text-xs leading-5 font-medium transition-[filter] duration-150 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={`${item.title}, ${item.source ? SOURCE_LABELS[item.source] : "no source"}, ${STATUS_LABELS[item.status]}${item.time ? `, ${item.time}` : ""}`}
         >
-          <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
           <span className="min-w-0 truncate">
-            {item.time && <span className="mr-1 tabular-nums text-muted-foreground">{item.time.replace(/:00 /, " ").replace(" ", "").toLowerCase()}</span>}
+            {item.time && <span className="mr-1 font-normal tabular-nums text-muted-foreground">{item.time.replace(/:00 /, " ").replace(" ", "").toLowerCase()}</span>}
             {item.title}
           </span>
         </Link>
@@ -103,12 +104,12 @@ export function CalendarView({
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-      <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="overflow-hidden rounded-xl border bg-card shadow-card">
         <table className="w-full table-fixed border-collapse">
           <thead>
             <tr>
               {WEEKDAYS.map((d) => (
-                <th key={d} scope="col" className="border-b py-2 text-center text-xs font-medium text-muted-foreground">
+                <th key={d} scope="col" className="border-b bg-muted/50 py-2 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   {d}
                 </th>
               ))}
@@ -127,8 +128,8 @@ export function CalendarView({
                       key={d.date}
                       className={cn(
                         "relative h-13 border-b border-r align-top transition-colors duration-150 last:border-r-0 md:h-28",
-                        !d.inMonth && "bg-muted/30",
-                        isSelected && "bg-accent/70",
+                        !d.inMonth && "bg-muted/40",
+                        isSelected && "bg-primary/[0.05]",
                       )}
                     >
                       <div className="flex h-full flex-col gap-1 p-1">
@@ -145,10 +146,11 @@ export function CalendarView({
                         >
                           <span
                             className={cn(
-                              "inline-flex size-6 items-center justify-center rounded-full",
+                              "inline-flex size-6 items-center justify-center rounded-full font-medium",
                               isToday && "bg-primary font-semibold text-primary-foreground",
                               // A ring as well as the cell tint, so the selected day doesn't rely on colour alone.
-                              isSelected && "ring-2 ring-foreground ring-offset-1 ring-offset-background",
+                              isSelected && "ring-2 ring-primary/50 ring-offset-1 ring-offset-background",
+                              isSelected && !isToday && "bg-primary/10 text-primary",
                             )}
                           >
                             {Number(d.date.slice(8))}
@@ -199,7 +201,7 @@ export function CalendarView({
         tabIndex={-1}
         aria-live="polite"
         aria-labelledby="day-h"
-        className="scroll-mt-20 scroll-mb-[calc(3.25rem+env(safe-area-inset-bottom)+1rem)] rounded-xl border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:scroll-mb-4"
+        className="scroll-mt-20 scroll-mb-[calc(3.25rem+env(safe-area-inset-bottom)+1rem)] rounded-xl border bg-card shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:scroll-mb-4"
       >
         <h2 id="day-h" className="border-b px-4 py-3 text-sm font-semibold">
           {formatManila(manilaStartOfDay(selected), "EEEE, MMMM d")}

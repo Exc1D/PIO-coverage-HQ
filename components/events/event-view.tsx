@@ -1,7 +1,16 @@
 "use client";
 
 import {
+  ArrowRightIcon,
+  CalendarIcon,
   EllipsisIcon,
+  InfoIcon,
+  LinkIcon,
+  ListChecksIcon,
+  MapPinIcon,
+  TextIcon,
+  UsersIcon,
+  type LucideIcon,
   ExternalLinkIcon,
   FolderOpenIcon,
   LockIcon,
@@ -38,6 +47,7 @@ import { cn } from "@/lib/utils";
 import { waitingOn } from "@/lib/waiting";
 import { availability, tickLockReason, type CommandType } from "@/lib/workflow";
 import { CaptionPanel } from "./caption-panel";
+import { PipelineProgress } from "./pipeline-progress";
 import { CommandDialog, INPUT_COMMANDS, type InputCommand } from "./command-dialog";
 import { DeleteEventDialog } from "./delete-event-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
@@ -54,6 +64,8 @@ type Props = {
   captionRevisions: CaptionRevision[];
   /** The proofreader's open "request changes" note, if any. */
   captionFeedback: ActivityRow | null;
+  /** Shown after Details: beside the main column when there's room (the activity log). */
+  aside?: React.ReactNode;
 };
 
 /** Forward actions, in pipeline order, with the button label to show. */
@@ -80,6 +92,7 @@ export function EventView({
   headingLevel,
   captionRevisions,
   captionFeedback,
+  aside,
 }: Props) {
   const { run: runCommand, attempt, pending, actor } = useCommandRunner(staff, me);
   const [event, setOptimistic] = useOptimistic(initial, (s: EventRow, next: Partial<EventRow>) => ({ ...s, ...next }));
@@ -153,235 +166,253 @@ export function EventView({
   // Laid out in the order people look for things: what's next, then the
   // checklist, team, caption, links, details, and rarely used actions last.
   return (
-    <div className="grid gap-6">
-      {/* Header */}
-      <div className="grid gap-2">
-        <div className="flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1.5">
-          <span data-testid="event-status" data-status={event.status}>
-            <StatusBadge status={event.status} />
-          </span>
-          <SourceChip source={event.source} />
-          <LiveChip coverage={event.coverage} />
-          {stuck && <OverdueFlag dueDate={event.due_date} />}
-          {moreActions && (
-            // Not modal: the menu closes as a dialog it opens takes over, and modal menus leave the page unclickable after that hand-off.
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <Button ref={moreButton} variant="ghost" size="icon" className="-my-1.5 ml-auto size-11 text-muted-foreground" aria-label="More actions">
-                  <EllipsisIcon aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                {avail.step_back.state === "available" && (
-                  <DropdownMenuItem className="min-h-11" onSelect={() => openDialog("step_back", true)}>
-                    <Undo2Icon aria-hidden /> Move back a step
-                  </DropdownMenuItem>
-                )}
-                {avail.cancel.state === "available" && (
-                  <DropdownMenuItem variant="destructive" className="min-h-11" onSelect={() => openDialog("cancel", true)}>
-                    <XCircleIcon aria-hidden /> Cancel event
-                  </DropdownMenuItem>
-                )}
-                {canDelete && (
+    // Two columns where there's room (the full page on a computer); one in the drawer and on phones.
+    <div className="@container">
+      <div className="grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_22rem] @4xl:items-start">
+        <div className="grid min-w-0 gap-4">
+          {/* Header */}
+          <div className="mb-1 grid gap-2">
+            <div className="flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+              <span data-testid="event-status" data-status={event.status}>
+                <StatusBadge status={event.status} />
+              </span>
+              <SourceChip source={event.source} />
+              <LiveChip coverage={event.coverage} />
+              {stuck && <OverdueFlag dueDate={event.due_date} />}
+              {moreActions && (
+                // Not modal: the menu closes as a dialog it opens takes over, and modal menus leave the page unclickable after that hand-off.
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <Button ref={moreButton} variant="ghost" size="icon" className="-my-1.5 ml-auto size-11 text-muted-foreground" aria-label="More actions">
+                      <EllipsisIcon aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-52">
+                    {avail.step_back.state === "available" && (
+                      <DropdownMenuItem className="min-h-11" onSelect={() => openDialog("step_back", true)}>
+                        <Undo2Icon aria-hidden /> Move back a step
+                      </DropdownMenuItem>
+                    )}
+                    {avail.cancel.state === "available" && (
+                      <DropdownMenuItem variant="destructive" className="min-h-11" onSelect={() => openDialog("cancel", true)}>
+                        <XCircleIcon aria-hidden /> Cancel event
+                      </DropdownMenuItem>
+                    )}
+                    {canDelete && (
+                      <>
+                        {(avail.step_back.state === "available" || avail.cancel.state === "available") && <DropdownMenuSeparator />}
+                        <DropdownMenuItem variant="destructive" className="min-h-11" disabled={pending} onSelect={() => {
+                            fromMenu.current = true;
+                            setDeleting(true);
+                          }}>
+                          <Trash2Icon aria-hidden /> Delete event
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+            <Heading className="text-2xl leading-tight font-bold tracking-tight text-balance">{event.title}</Heading>
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarIcon aria-hidden className="size-4" />
+                {formatEventDate(event)}
+              </span>
+              {(event.municipality || event.venue) && (
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPinIcon aria-hidden className="size-4" />
+                  {[event.municipality && MUNICIPALITY_LABELS[event.municipality], event.venue].filter(Boolean).join(" · ")}
+                </span>
+              )}
+            </p>
+          </div>
+
+          {/* Next step: who it's waiting on, and the button to move it on */}
+          <section aria-label="Next step" className="grid gap-4 rounded-xl border bg-card p-4 shadow-card">
+            <PipelineProgress status={event.status} coverage={event.coverage} cancelledFrom={event.cancelled_from_status} />
+            <WaitingOn
+              items={waitingOn(event, today, { changesRequested: captionFeedback !== null })}
+              staffById={new Map(staff.map((s) => [s.id, s]))}
+              me={me}
+            />
+            {actor && forward.length > 0 && (
+              <div className="grid gap-2">
+                {forward.map((a) => {
+                  const st = avail[a.type];
+                  if (st.state !== "blocked") {
+                    return (
+                      <Button key={a.type} size="lg" className="h-11 justify-center text-[15px] shadow-sm" disabled={pending} onClick={() => trigger(a.type)}>
+                        {actionLabel(a)} <ArrowRightIcon aria-hidden />
+                      </Button>
+                    );
+                  }
+                  // Not yet possible: one line saying what it waits for, with the way to fix it if this person can.
+                  const fix = blockFix(a.type);
+                  return (
+                    <div key={a.type} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-dashed bg-muted/40 px-3 py-2 text-sm">
+                      <p className="flex min-w-0 flex-1 items-start gap-2">
+                        <LockIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                        <span>
+                          <span className="font-medium">{actionLabel(a)}:</span> <span className="text-muted-foreground">{st.reason}</span>
+                        </span>
+                      </p>
+                      {fix && (
+                        <Button variant="link" className="h-11 px-0 text-primary" onClick={fix.onClick}>
+                          {fix.label}
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {actor && avail.request_caption_changes.state === "available" && (
+              <Button variant="outline" className="h-11" disabled={pending} onClick={() => openDialog("request_caption_changes")}>
+                <MessageSquareWarningIcon aria-hidden /> Request caption changes
+              </Button>
+            )}
+          </section>
+
+          {/* Checklist */}
+          {event.status !== "cancelled" && (
+            <Section title="Checklist" id="progress-h" icon={ListChecksIcon}>
+              <div className="-mx-1 grid gap-1">
+                <Tick
+                  id="coverage"
+                  label="Coverage confirmed"
+                  hint={tickLockReason(event, "set_coverage_confirmed", actor)}
+                  checked={event.coverage_confirmed}
+                  enabled={avail.set_coverage_confirmed.state === "available" && !pending}
+                  onChange={(v) => run({ type: "set_coverage_confirmed", value: v })}
+                />
+                {regular && (
                   <>
-                    {(avail.step_back.state === "available" || avail.cancel.state === "available") && <DropdownMenuSeparator />}
-                    <DropdownMenuItem variant="destructive" className="min-h-11" disabled={pending} onSelect={() => {
-                        fromMenu.current = true;
-                        setDeleting(true);
-                      }}>
-                      <Trash2Icon aria-hidden /> Delete event
-                    </DropdownMenuItem>
+                    <Tick
+                      id="photos"
+                      label="Photos/Video done"
+                      hint={tickLockReason(event, "set_photos_done", actor)}
+                      checked={event.photos_done}
+                      enabled={avail.set_photos_done.state === "available" && !pending}
+                      onChange={(v) => run({ type: "set_photos_done", value: v })}
+                    />
+                    <Tick
+                      id="caption"
+                      label="Caption done"
+                      hint={tickLockReason(event, "set_caption_done", actor)}
+                      checked={event.caption_done}
+                      enabled={avail.set_caption_done.state === "available" && !pending}
+                      onChange={(v) => run({ type: "set_caption_done", value: v })}
+                    />
                   </>
                 )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+              </div>
+              {event.status === "in_production" && (
+                <p className="text-xs text-muted-foreground">
+                  Goes to <strong>For proofreading</strong> once both are ticked.
+                </p>
+              )}
+            </Section>
           )}
-        </div>
-        <Heading className="text-xl font-semibold leading-tight tracking-tight">{event.title}</Heading>
-        <p className="text-sm text-muted-foreground">
-          {formatEventDate(event)}
-          {event.municipality && <> · {MUNICIPALITY_LABELS[event.municipality]}</>}
-          {event.venue && <> · {event.venue}</>}
-        </p>
-      </div>
 
-      {/* Next step: who it's waiting on, and the button to move it on */}
-      <section aria-label="Next step" className="grid gap-3">
-        <WaitingOn
-          items={waitingOn(event, today, { changesRequested: captionFeedback !== null })}
-          staffById={new Map(staff.map((s) => [s.id, s]))}
-          me={me}
-        />
-        {actor && forward.length > 0 && (
-          <div className="grid gap-2">
-            {forward.map((a) => {
-              const st = avail[a.type];
-              if (st.state !== "blocked") {
-                return (
-                  <Button key={a.type} size="lg" className="h-11 justify-center" disabled={pending} onClick={() => trigger(a.type)}>
-                    {actionLabel(a)}
-                  </Button>
-                );
-              }
-              // Not yet possible: one line saying what it waits for, with the way to fix it if this person can.
-              const fix = blockFix(a.type);
-              return (
-                <div key={a.type} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-2 text-sm">
-                  <p className="flex min-w-0 flex-1 items-start gap-2">
-                    <LockIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                    <span>
-                      <span className="font-medium">{actionLabel(a)}:</span> <span className="text-muted-foreground">{st.reason}</span>
-                    </span>
-                  </p>
-                  {fix && (
-                    <Button variant="link" className="h-11 px-0 text-primary" onClick={fix.onClick}>
-                      {fix.label}
+          {/* Team */}
+          <Section title="Team" id="team-h" icon={UsersIcon}>
+            {regularSlots.length > 0 && <dl className="grid gap-3 sm:grid-cols-2">{regularSlots.map(teamRow)}</dl>}
+            {liveSlots.length > 0 && (
+              <div className={cn("grid gap-2", regularSlots.length > 0 && "mt-2 border-t pt-3")}>
+                {regularSlots.length > 0 && <h4 className="text-xs font-medium text-muted-foreground">Live stream</h4>}
+                <dl className="grid gap-3 sm:grid-cols-2">{liveSlots.map(teamRow)}</dl>
+              </div>
+            )}
+            {event.approved_by_id && (
+              <p className="text-sm text-muted-foreground">
+                Approved by <span className="font-medium text-foreground">{name(event.approved_by_id)}</span>
+              </p>
+            )}
+          </Section>
+
+          {/* Caption */}
+          {regular && (
+            <Section title="Caption" id="caption-h" icon={TextIcon}>
+              <CaptionPanel
+                event={event}
+                avail={avail}
+                revisions={captionRevisions}
+                // Hide the note once the writer has marked the caption done again.
+                feedback={event.caption_done ? null : captionFeedback}
+                nameOf={nameOrSomeone}
+                pending={pending}
+                onRun={save}
+              />
+            </Section>
+          )}
+
+          {/* Links: the Drive folder and the Facebook post */}
+          <Section title="Links" id="links-h" icon={LinkIcon}>
+            <DriveLink
+              label={regular ? "Photos and video" : "Recording"}
+              url={event.drive_folder_url}
+              canEdit={avail.edit_drive_link.state === "available"}
+              onSave={(value) => save({ type: "edit_drive_link", value })}
+            />
+            {hasPost && (
+              <div className="grid gap-2 rounded-lg bg-muted/60 p-3 text-sm">
+                <dl className="grid gap-1.5">
+                  {event.scheduled_post_at && <Row label="Post scheduled for" value={fmtDateTime(event.scheduled_post_at)} />}
+                  {event.posted_at && <Row label={regular ? "Posted" : "Went live"} value={fmtDateTime(event.posted_at)} />}
+                </dl>
+                <div className="flex flex-wrap gap-2">
+                  {event.post_link && (
+                    <Button asChild variant="outline" size="sm">
+                      <a href={event.post_link} target="_blank" rel="noopener noreferrer">
+                        <ExternalLinkIcon aria-hidden /> {regular ? "Open the Facebook post" : "Open the live video"}
+                      </a>
+                    </Button>
+                  )}
+                  {avail.reschedule_post.state === "available" && (
+                    <Button variant="ghost" size="sm" onClick={() => openDialog("reschedule_post")}>
+                      Change posting time
                     </Button>
                   )}
                 </div>
-              );
-            })}
-          </div>
-        )}
-        {actor && avail.request_caption_changes.state === "available" && (
-          <Button variant="outline" className="h-11" disabled={pending} onClick={() => openDialog("request_caption_changes")}>
-            <MessageSquareWarningIcon aria-hidden /> Request caption changes
-          </Button>
-        )}
-      </section>
-
-      {/* Checklist */}
-      {event.status !== "cancelled" && (
-        <Section title="Checklist" id="progress-h">
-          <div className="grid gap-1 rounded-lg border p-2">
-            <Tick
-              id="coverage"
-              label="Coverage confirmed"
-              hint={tickLockReason(event, "set_coverage_confirmed", actor)}
-              checked={event.coverage_confirmed}
-              enabled={avail.set_coverage_confirmed.state === "available" && !pending}
-              onChange={(v) => run({ type: "set_coverage_confirmed", value: v })}
-            />
-            {regular && (
-              <>
-                <Tick
-                  id="photos"
-                  label="Photos/Video done"
-                  hint={tickLockReason(event, "set_photos_done", actor)}
-                  checked={event.photos_done}
-                  enabled={avail.set_photos_done.state === "available" && !pending}
-                  onChange={(v) => run({ type: "set_photos_done", value: v })}
-                />
-                <Tick
-                  id="caption"
-                  label="Caption done"
-                  hint={tickLockReason(event, "set_caption_done", actor)}
-                  checked={event.caption_done}
-                  enabled={avail.set_caption_done.state === "available" && !pending}
-                  onChange={(v) => run({ type: "set_caption_done", value: v })}
-                />
-              </>
+              </div>
             )}
-          </div>
-          {event.status === "in_production" && (
-            <p className="text-xs text-muted-foreground">
-              Goes to <strong>For proofreading</strong> once both are ticked.
-            </p>
-          )}
-        </Section>
-      )}
+          </Section>
 
-      {/* Team */}
-      <Section title="Team" id="team-h">
-        {regularSlots.length > 0 && <dl className="grid gap-3 sm:grid-cols-2">{regularSlots.map(teamRow)}</dl>}
-        {liveSlots.length > 0 && (
-          <div className={cn("grid gap-2", regularSlots.length > 0 && "mt-2 border-t pt-3")}>
-            {regularSlots.length > 0 && <h4 className="text-xs font-medium text-muted-foreground">Live stream</h4>}
-            <dl className="grid gap-3 sm:grid-cols-2">{liveSlots.map(teamRow)}</dl>
-          </div>
-        )}
-        {event.approved_by_id && (
-          <p className="text-sm text-muted-foreground">
-            Approved by <span className="font-medium text-foreground">{name(event.approved_by_id)}</span>
-          </p>
-        )}
-      </Section>
-
-      {/* Caption */}
-      {regular && (
-        <Section title="Caption" id="caption-h">
-          <CaptionPanel
-            event={event}
-            avail={avail}
-            revisions={captionRevisions}
-            // Hide the note once the writer has marked the caption done again.
-            feedback={event.caption_done ? null : captionFeedback}
-            nameOf={nameOrSomeone}
-            pending={pending}
-            onRun={save}
-          />
-        </Section>
-      )}
-
-      {/* Links: the Drive folder and the Facebook post */}
-      <Section title="Links" id="links-h">
-        <DriveLink
-          label={regular ? "Photos and video" : "Recording"}
-          url={event.drive_folder_url}
-          canEdit={avail.edit_drive_link.state === "available"}
-          onSave={(value) => save({ type: "edit_drive_link", value })}
-        />
-        {hasPost && (
-          <div className="grid gap-2 rounded-lg border p-3 text-sm">
-            <dl className="grid gap-1.5">
-              {event.scheduled_post_at && <Row label="Post scheduled for" value={fmtDateTime(event.scheduled_post_at)} />}
-              {event.posted_at && <Row label={regular ? "Posted" : "Went live"} value={fmtDateTime(event.posted_at)} />}
+        </div>
+        <div className="grid min-w-0 gap-4">
+          {/* Details: what the header doesn't already show */}
+          <Section
+            title="Details"
+            id="details-h"
+            icon={InfoIcon}
+            action={
+              actor && avail.edit_details.state === "available" ? (
+                <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+                  <PencilIcon aria-hidden /> Edit details
+                </Button>
+              ) : null
+            }
+          >
+            <dl className="grid gap-2.5 text-sm">
+              {/* The source is in the chips at the top. Notes are left out when empty; a missing requester or contact says so, for staff to chase. */}
+              <Row label="Coverage" value={COVERAGE_LABELS[event.coverage]} />
+              <Row label="Posting target" value={formatManila(manilaStartOfDay(event.due_date), "EEE, MMM d")} />
+              {requesterHidden ? (
+                <Row label="Requested by" value="Sign in to see" muted />
+              ) : (
+                <>
+                  <Row label="Requested by" value={event.requested_by ?? "Not set"} />
+                  <Row label="Contact" value={event.contact ?? "Not set"} />
+                </>
+              )}
+              {event.notes && <Row label="Notes" value={event.notes} block />}
             </dl>
-            <div className="flex flex-wrap gap-2">
-              {event.post_link && (
-                <Button asChild variant="outline" size="sm">
-                  <a href={event.post_link} target="_blank" rel="noopener noreferrer">
-                    <ExternalLinkIcon aria-hidden /> {regular ? "Open the Facebook post" : "Open the live video"}
-                  </a>
-                </Button>
-              )}
-              {avail.reschedule_post.state === "available" && (
-                <Button variant="ghost" size="sm" onClick={() => openDialog("reschedule_post")}>
-                  Change posting time
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-      </Section>
+          </Section>
 
-      {/* Details: what the header doesn't already show */}
-      <Section
-        title="Details"
-        id="details-h"
-        action={
-          actor && avail.edit_details.state === "available" ? (
-            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-              <PencilIcon aria-hidden /> Edit details
-            </Button>
-          ) : null
-        }
-      >
-        <dl className="grid gap-2 rounded-lg border p-3 text-sm">
-          {/* The source is in the chips at the top. Notes are left out when empty; a missing requester or contact says so, for staff to chase. */}
-          <Row label="Coverage" value={COVERAGE_LABELS[event.coverage]} />
-          <Row label="Posting target" value={formatManila(manilaStartOfDay(event.due_date), "EEE, MMM d")} />
-          {requesterHidden ? (
-            <Row label="Requested by" value="Sign in to see" muted />
-          ) : (
-            <>
-              <Row label="Requested by" value={event.requested_by ?? "Not set"} />
-              <Row label="Contact" value={event.contact ?? "Not set"} />
-            </>
-          )}
-          {event.notes && <Row label="Notes" value={event.notes} block />}
-        </dl>
-      </Section>
+          {aside}
+        </div>
+      </div>
 
       <CommandDialog event={event} type={dialog} onClose={() => setDialog(null)} onSubmit={save} onCloseAutoFocus={focusMoreButton} />
       {editing && <EditDetailsDialog event={event} onClose={() => setEditing(false)} onSubmit={save} />}
@@ -398,11 +429,24 @@ export function EventView({
   );
 }
 
-function Section({ title, id, action, children }: { title: string; id: string; action?: React.ReactNode; children: React.ReactNode }) {
+function Section({
+  title,
+  id,
+  icon: Icon,
+  action,
+  children,
+}: {
+  title: string;
+  id: string;
+  icon?: LucideIcon;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="grid gap-2" aria-labelledby={id}>
-      <div className="flex min-h-8 items-center justify-between gap-2">
-        <h3 id={id} tabIndex={-1} className="scroll-mt-16 text-sm font-semibold outline-none">
+    <section className="grid gap-3 rounded-xl border bg-card p-4 shadow-card" aria-labelledby={id}>
+      <div className="-my-1 flex min-h-8 items-center justify-between gap-2">
+        <h3 id={id} tabIndex={-1} className="flex scroll-mt-20 items-center gap-2 text-sm font-semibold outline-none">
+          {Icon && <Icon aria-hidden className="size-4 text-muted-foreground" />}
           {title}
         </h3>
         {action}

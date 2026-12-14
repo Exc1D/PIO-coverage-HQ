@@ -45,7 +45,11 @@
 }
 
 @theme inline {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Inter everywhere, so the office's Android phones and Windows PCs see the same type as Macs. */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Cards float a hair above the canvas: a border for the edge, a soft shadow for depth. */
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.05);
+  --shadow-raised: 0 4px 12px -2px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.05);
   --color-canvas: var(--canvas);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -78,6 +82,8 @@
   body {
     @apply bg-canvas text-foreground;
     -webkit-tap-highlight-color: transparent;
+    /* Inter's open digits and a single-storey-free "l" that can't be mistaken for "1" in names and counts. */
+    font-feature-settings: "cv11", "ss01";
   }
 }
 

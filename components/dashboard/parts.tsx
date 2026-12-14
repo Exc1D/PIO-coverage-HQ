@@ -1,10 +1,19 @@
-import { ArrowDownRightIcon, ArrowUpRightIcon, ChevronRightIcon, MinusIcon } from "lucide-react";
+import {
+  ArrowDownRightIcon,
+  ArrowUpRightIcon,
+  ChartNoAxesColumnIcon,
+  ChevronRightIcon,
+  MinusIcon,
+  PartyPopperIcon,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { OverdueFlag, SourceChip } from "@/components/app/labels";
 import { partyName } from "@/components/app/waiting-on";
 import { Peek } from "@/components/app/peek";
 import { EventPeek } from "@/components/events/event-peek";
-import { formatEventDate } from "@/lib/format";
+import { formatEventDate, formatTime } from "@/lib/format";
+import { formatManila, manilaStartOfDay } from "@/lib/time";
 import { isStuck } from "@/lib/metrics";
 import { partyKey, waitingByParty } from "@/lib/waiting";
 import type { EventRow, Staff } from "@/lib/types";
@@ -22,34 +31,45 @@ export function StatTile({
   value,
   hint,
   delta,
+  icon: Icon,
 }: {
   label: string;
   value: number;
   hint?: string;
   /** Change vs previous period; up is good for these tiles. */
   delta?: { value: number; against: string };
+  icon?: LucideIcon;
 }) {
   const d = delta?.value ?? 0;
-  const Icon = d > 0 ? ArrowUpRightIcon : d < 0 ? ArrowDownRightIcon : MinusIcon;
+  const Trend = d > 0 ? ArrowUpRightIcon : d < 0 ? ArrowDownRightIcon : MinusIcon;
   return (
-    <div role="group" aria-label={label} className="rounded-xl border bg-card p-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 text-3xl font-semibold tracking-tight" data-value={value}>
+    <div role="group" aria-label={label} className="rounded-xl border bg-card p-4 shadow-card sm:p-5">
+      <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        {Icon && <Icon aria-hidden className="size-4" />}
+        {label}
+      </p>
+      <p className="mt-2 text-4xl font-semibold tracking-tight tabular-nums" data-value={value}>
         {value.toLocaleString("en-PH")}
       </p>
-      {delta && (
-        <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-          <Icon
-            aria-hidden
-            className={cn("size-3.5", d > 0 && "text-green-700", d < 0 && "text-red-700")}
-          />
-          <span>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+        {delta && (
+          <span
+            className={cn(
+              "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
+              d > 0 && "bg-green-50 text-green-800",
+              d < 0 && "bg-red-50 text-red-800",
+              d === 0 && "bg-muted text-muted-foreground",
+            )}
+          >
+            <Trend aria-hidden className="size-3.5" />
             {d > 0 ? "+" : ""}
-            {d} vs {delta.against}
+            {d}
+            <span className="sr-only"> vs {delta.against}</span>
           </span>
-        </p>
-      )}
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+        )}
+        {delta && <span className="text-xs text-muted-foreground" aria-hidden>vs {delta.against}</span>}
+        {hint && <span className="text-xs text-muted-foreground">· {hint}</span>}
+      </div>
     </div>
   );
 }
@@ -77,7 +97,7 @@ export function ChartCard({
   headingLevel?: HeadingLevel;
 }) {
   return (
-    <section className={cn("flex flex-col", !bare && "rounded-xl border bg-card p-4", className)} aria-label={title}>
+    <section className={cn("flex flex-col", !bare && "rounded-xl border bg-card shadow-card p-4", className)} aria-label={title}>
       <Heading className={cn("text-sm font-semibold", bare && "sr-only")}>{title}</Heading>
       {description && !bare && <p className="text-xs text-muted-foreground">{description}</p>}
       <div className={cn("flex-1", !bare && "mt-3")}>{children}</div>
@@ -115,7 +135,14 @@ export function ChartCard({
 }
 
 export function EmptyChart({ children }: { children: React.ReactNode }) {
-  return <p className="flex h-full min-h-24 items-center justify-center text-center text-sm text-muted-foreground">{children}</p>;
+  return (
+    <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 text-center">
+      <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <ChartNoAxesColumnIcon aria-hidden className="size-5" />
+      </span>
+      <p className="text-sm text-muted-foreground">{children}</p>
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -126,25 +153,51 @@ export function EmptyChart({ children }: { children: React.ReactNode }) {
  * Overview first, detail one tap away: the dashboard shows the count and the
  * page that lists them (board, Assign, calendar) does the listing.
  */
-export function CountTile({ label, value, href, tone }: { label: string; value: number; href: string; tone?: "alert" | "warn" }) {
-  const hot = value > 0 ? tone : undefined;
+const TILE_TONE = {
+  alert: { tile: "border-red-200 bg-red-50/80 hover:bg-red-50", icon: "bg-red-600 text-white", value: "text-red-700" },
+  warn: { tile: "border-amber-200 bg-amber-50/80 hover:bg-amber-50", icon: "bg-amber-500 text-white", value: "text-amber-800" },
+  info: { tile: "hover:border-black/15", icon: "bg-primary/10 text-primary", value: "" },
+  calm: { tile: "hover:border-black/15", icon: "bg-foreground/[0.06] text-muted-foreground", value: "" },
+} as const;
+
+export function CountTile({
+  label,
+  value,
+  href,
+  tone,
+  icon: Icon,
+  hint,
+}: {
+  label: string;
+  value: number;
+  href: string;
+  /** alert/warn colour the tile only while the count is above zero. */
+  tone?: "alert" | "warn" | "info";
+  icon: LucideIcon;
+  /** Shown when the count is zero, in place of the alarm colour. */
+  hint?: string;
+}) {
+  const t = TILE_TONE[value > 0 ? (tone ?? "calm") : tone === "info" ? "info" : "calm"];
   return (
     <Link
       href={href}
       className={cn(
-        "flex min-h-11 flex-col rounded-xl border bg-card px-4 py-3 transition-colors duration-150 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-accent active:duration-0",
-        hot === "alert" && "border-red-200 bg-red-50/70 hover:bg-red-50",
-        hot === "warn" && "border-amber-200 bg-amber-50/70 hover:bg-amber-50",
+        "group flex min-h-11 flex-col gap-3 rounded-xl border bg-card p-4 shadow-card transition-[background-color,border-color,box-shadow,transform] duration-150 hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] active:duration-0",
+        t.tile,
       )}
     >
-      <span
-        className={cn("text-2xl font-semibold tabular-nums tracking-tight", hot === "alert" && "text-red-700", hot === "warn" && "text-amber-800")}
-      >
-        {value}
+      <span className="flex items-center justify-between">
+        <span className={cn("flex size-8 items-center justify-center rounded-lg", t.icon)}>
+          <Icon aria-hidden className="size-4" />
+        </span>
+        <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground opacity-50 transition-[opacity,translate] duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
       </span>
-      <span className="flex items-center justify-between gap-1 text-sm text-muted-foreground">
-        {label}
-        <ChevronRightIcon aria-hidden className="size-4 shrink-0 opacity-60" />
+      <span className="grid gap-0.5">
+        <span className={cn("text-3xl font-semibold tracking-tight tabular-nums", t.value)}>{value}</span>
+        <span className="text-sm font-medium text-muted-foreground">
+          {label}
+          {value === 0 && hint && <span className="font-normal max-sm:hidden"> · {hint}</span>}
+        </span>
       </span>
     </Link>
   );
@@ -184,22 +237,29 @@ export function EventList({
 }) {
   const staffById = new Map(staff.map((s) => [s.id, s]));
   return (
-    <section className={cn("flex flex-col rounded-xl border bg-card", className)} aria-label={title}>
+    <section className={cn("flex flex-col rounded-xl border bg-card shadow-card", className)} aria-label={title}>
       <header className="flex items-baseline justify-between gap-2 border-b px-4 py-3">
         <div>
-          <Heading className="text-sm font-semibold">
-            {title} <span className="ml-1 font-normal text-muted-foreground tabular-nums">{events.length}</span>
+          <Heading className="flex items-center gap-2 text-sm font-semibold">
+            {title}
+            <span className="rounded-full bg-foreground/[0.06] px-2 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums">{events.length}</span>
           </Heading>
           <p className="text-xs text-muted-foreground">{description}</p>
         </div>
         {href && (
-          <Link href={href.to} className="-my-3 inline-flex min-h-11 shrink-0 items-center rounded-sm text-xs font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Link href={href.to} className="-my-3 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {href.label}
+            <ChevronRightIcon aria-hidden className="size-4" />
           </Link>
         )}
       </header>
       {events.length === 0 ? (
-        <p className="px-4 py-6 text-center text-sm text-muted-foreground">{empty}</p>
+        <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+          <span className="flex size-10 items-center justify-center rounded-full bg-green-50 text-green-700">
+            <PartyPopperIcon aria-hidden className="size-5" />
+          </span>
+          <p className="text-sm text-muted-foreground">{empty}</p>
+        </div>
       ) : (
         <ul className="divide-y">
           {events.slice(0, limit).map((e) => (
@@ -209,14 +269,19 @@ export function EventList({
                   href={`/events/${e.id}`}
                   // Many links; prefetching each would pull the drawer's code into the dashboard load.
                   prefetch={false}
-                  className="grid gap-1 px-4 py-2.5 transition-colors duration-150 hover:bg-accent/60 focus-visible:bg-accent focus-visible:outline-none active:bg-accent active:duration-0"
+                  className="group flex items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-accent/60 focus-visible:bg-accent focus-visible:outline-none active:bg-accent active:duration-0"
                 >
-                  <span className="line-clamp-1 text-sm font-medium">{e.title}</span>
-                  <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                    {formatEventDate(e)}
-                    <SourceChip source={e.source} short />
-                    {meta(e)}
+                  <DateBlock date={e.event_date} />
+                  <span className="grid min-w-0 flex-1 gap-1">
+                    <span className="line-clamp-1 text-sm font-medium">{e.title}</span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                      <span className="sr-only">{formatEventDate(e)}</span>
+                      {e.start_time && <span aria-hidden>{formatTime(e.start_time)}</span>}
+                      <SourceChip source={e.source} short />
+                      {meta(e)}
+                    </span>
                   </span>
+                  <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground/60 transition-transform duration-150 group-hover:translate-x-0.5" />
                 </Link>
               </Peek>
             </li>
@@ -226,9 +291,10 @@ export function EventList({
               <li>
                 <Link
                   href={moreHref}
-                  className="flex min-h-11 items-center px-4 text-sm font-medium underline underline-offset-4 transition-colors duration-150 hover:bg-accent/60 focus-visible:bg-accent focus-visible:outline-none active:bg-accent active:duration-0"
+                  className="flex min-h-11 items-center px-4 text-sm font-medium text-primary transition-colors duration-150 hover:bg-accent/60 focus-visible:bg-accent focus-visible:outline-none active:bg-accent active:duration-0"
                 >
-                  and {events.length - limit} more
+                  See {events.length - limit} more
+                  <ChevronRightIcon aria-hidden className="ml-0.5 size-4" />
                 </Link>
               </li>
             ) : (
@@ -240,6 +306,23 @@ export function EventList({
   );
 }
 
+
+/** A calendar-leaf date: weekday over day number, so a list scans by date at a glance. */
+export function DateBlock({ date, className }: { date: string; className?: string }) {
+  const day = manilaStartOfDay(date);
+  return (
+    <span
+      aria-hidden
+      className={cn("flex w-11 shrink-0 flex-col items-center overflow-hidden rounded-lg border bg-background text-center shadow-xs", className)}
+    >
+      <span className="w-full bg-foreground/[0.05] py-px text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+        {formatManila(day, "MMM")}
+      </span>
+      <span className="text-lg leading-6 font-semibold tabular-nums">{formatManila(day, "d")}</span>
+      <span className="pb-0.5 text-[10px] leading-3 text-muted-foreground">{formatManila(day, "EEE")}</span>
+    </span>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Waiting on: who is holding up production right now
@@ -280,7 +363,7 @@ export function WaitingBoard({
       {groups.map((g) => {
         const name = partyName(g.who, staffById);
         return (
-          <li key={partyKey(g.who)} className={cn("flex flex-col rounded-xl border bg-card", g.overdue > 0 && "border-red-200")}>
+          <li key={partyKey(g.who)} className={cn("flex flex-col rounded-xl border bg-card shadow-card", g.overdue > 0 && "border-red-200")}>
             <div className="flex items-baseline justify-between gap-2 border-b px-4 py-2.5">
               <Heading className="truncate text-sm font-semibold">{name.charAt(0).toUpperCase() + name.slice(1)}</Heading>
               <p className="shrink-0 text-xs text-muted-foreground tabular-nums">

@@ -240,7 +240,7 @@ export function Board({ events, staff, me, today }: Props) {
         // jumps a whole column, so the board flew to the first or last column. It stays off while
         // a dropped card lands: the overlay aims at where the card was when it set off, so the board can't move under it.
         // Smooth scrolling is only on once it settles: it carries the board to the nearest column, but would slow the drag's auto-scroll.
-        className={cn("relative -mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:snap-none", active || landing ? "snap-none" : "snap-mandatory motion-safe:scroll-smooth")}
+        className={cn("relative -mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:snap-none lg:-mx-6 lg:px-6", active || landing ? "snap-none" : "snap-mandatory motion-safe:scroll-smooth")}
         role="list"
         aria-label="Pipeline columns"
       >
@@ -326,7 +326,7 @@ function Column({
         aria-label={`${STATUS_LABELS[status]}, 0 events`}
         title={STATUS_LABELS[status]}
         className={cn(
-          "flex w-11 shrink-0 snap-start flex-col items-center gap-3 rounded-xl border border-transparent bg-foreground/[0.035] py-3 transition-[background-color,border-color,box-shadow,opacity] duration-150",
+          "flex w-11 shrink-0 snap-start flex-col items-center gap-3 rounded-2xl border border-black/[0.04] bg-foreground/[0.03] py-3 transition-[background-color,border-color,box-shadow,opacity] duration-150",
           legal === true && "border-green-500/60 bg-green-50/60",
           legal === false && "opacity-60",
           isOver && legal === true && "ring-2 ring-green-500",
@@ -352,12 +352,12 @@ function Column({
         isOver && legal === false && "ring-2 ring-red-400",
       )}
     >
-      <header className="flex items-center justify-between px-3 py-2.5">
+      <header className="flex items-center justify-between px-3 pt-3 pb-2.5">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: STATUS_ACCENT[status] }} />
+          <span aria-hidden className="size-2.5 shrink-0 rounded-full ring-4" style={{ backgroundColor: STATUS_ACCENT[status], ["--tw-ring-color" as string]: `${STATUS_ACCENT[status]}26` }} />
           {STATUS_LABELS[status]}
         </h2>
-        <span className="px-1 text-xs font-medium tabular-nums text-muted-foreground">{count}</span>
+        <span className="min-w-6 rounded-full bg-background px-2 py-0.5 text-center text-xs font-semibold tabular-nums text-muted-foreground shadow-xs ring-1 ring-black/5">{count}</span>
       </header>
       <div className="flex flex-1 flex-col gap-2 px-2 pb-2">{children}</div>
     </section>

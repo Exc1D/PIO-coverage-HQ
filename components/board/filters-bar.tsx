@@ -90,7 +90,7 @@ export function FiltersBar({ staff, viewOnly, leading }: { staff: Staff[]; viewO
         </div>
       </div>
       {show && open && (
-        <div id="board-filters" className="grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-7">
+        <div id="board-filters" className="grid gap-3 rounded-xl border bg-card shadow-card p-3 sm:grid-cols-2 lg:grid-cols-7">
           <div className="grid gap-1.5">
             <Label htmlFor="f-status">Stage</Label>
             <select id="f-status" className={field} value={f.status ?? ""} onChange={(e) => setParam("status", e.target.value || null)}>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { ChevronRightIcon } from "lucide-react";
+import { AlarmClockIcon, CalendarRangeIcon, CameraIcon, ChevronRightIcon, CircleCheckIcon, LayersIcon, SendIcon, UserPlusIcon } from "lucide-react";
 import { OverdueFlag, StatusBadge } from "@/components/app/labels";
 import { LazyPersonBars, LazySourceDonut } from "@/components/dashboard/lazy-charts";
 import { ChartCard, CountTile, EmptyChart, EventList, StatTile, WaitingBoard } from "@/components/dashboard/parts";
@@ -26,7 +26,7 @@ import {
 } from "@/lib/metrics";
 import { redactForViewer, staffForViewer, staffName } from "@/lib/format";
 import { dashboardPeriod } from "@/lib/period-params";
-import { addDays, manilaDate } from "@/lib/time";
+import { addDays, formatManila, manilaDate } from "@/lib/time";
 import type { Staff } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { isMe, waitingOn } from "@/lib/waiting";
@@ -126,24 +126,36 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
     .filter((x) => x.tasks.length > 0)
     .sort((a, b) => Number(isStuck(b.event, today)) - Number(isStuck(a.event, today)) || a.event.due_date.localeCompare(b.event.due_date));
   const tasksFor = new Map(onMe.map((x) => [x.event.id, x.tasks]));
+  const lateOnMe = onMe.filter((x) => isStuck(x.event, today)).length;
 
   // Two questions, top to bottom: what needs doing now, and how the period went.
   // Each event is listed once (Waiting on you); everything else is a count that links to the page that lists it.
   return (
     // minmax(0,1fr): an auto grid track grows to fit its widest child, which pushed the page sideways on phones.
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8">
-      <h1 className="text-[2rem] font-bold leading-tight tracking-tight sm:text-3xl">HQ Dashboard</h1>
+      <header className="grid gap-1">
+        <p className="text-sm font-medium text-muted-foreground">{formatManila(now, "EEEE, MMMM d")}</p>
+        <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">
+          {greeting(now)}, {firstName(me.display_name)}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {onMe.length === 0
+            ? "Nothing is waiting on you. "
+            : `${onMe.length} ${onMe.length === 1 ? "event is" : "events are"} waiting on you${lateOnMe ? `, ${lateOnMe} late` : ""}. `}
+          {stuck.length > 0 ? `${stuck.length} late across the team.` : "Nothing is late across the team."}
+        </p>
+      </header>
 
       <section aria-labelledby="now-h" className="grid grid-cols-[minmax(0,1fr)] gap-3">
         <h2 id="now-h" className="sr-only">
           Right now
         </h2>
         <div className={cn("grid gap-3", showNeeds ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
-          <CountTile label="Late" value={stuck.length} href="/board?view=all&stuck=1" tone="alert" />
-          {showNeeds && <CountTile label="Need assignment" value={needs.length} href="/needs-assignment" tone="warn" />}
-          <CountTile label="In progress" value={s.inPipeline} href="/board?view=all" />
+          <CountTile label="Late" value={stuck.length} href="/board?view=all&stuck=1" tone="alert" icon={stuck.length ? AlarmClockIcon : CircleCheckIcon} hint="all on time" />
+          {showNeeds && <CountTile label="Need assignment" value={needs.length} href="/needs-assignment" tone="warn" icon={UserPlusIcon} />}
+          <CountTile label="In progress" value={s.inPipeline} href="/board?view=all" tone="info" icon={LayersIcon} />
           {/* The board, filtered to exactly these dates: the calendar opens on the month, which can miss some near its end. */}
-          <CountTile label="Next 7 days" value={next7.length} href={`/board?view=all&from=${today}&to=${addDays(today, 6)}`} />
+          <CountTile label="Next 7 days" value={next7.length} href={`/board?view=all&from=${today}&to=${addDays(today, 6)}`} icon={CalendarRangeIcon} />
         </div>
 
         <EventList
@@ -188,8 +200,9 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
           <PeriodSwitcher period={period} />
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <StatTile label="Posts published" value={s.postsPublished} delta={{ value: s.postsPublished - p.postsPublished, against: againstLabel(period) }} />
+          <StatTile icon={SendIcon} label="Posts published" value={s.postsPublished} delta={{ value: s.postsPublished - p.postsPublished, against: againstLabel(period) }} />
           <StatTile
+            icon={CameraIcon}
             label="Events covered"
             value={s.eventsCovered}
             delta={{ value: s.eventsCovered - p.eventsCovered, against: againstLabel(period) }}
@@ -223,7 +236,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
             )}
           </ChartCard>
 
-          <section aria-labelledby="work-h" className="grid grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-xl border bg-card p-4">
+          <section aria-labelledby="work-h" className="grid grid-cols-[minmax(0,1fr)] content-start gap-3 rounded-xl border bg-card shadow-card p-4">
             <div>
               <h3 id="work-h" className="text-sm font-semibold">
                 Work by person
@@ -249,7 +262,10 @@ async function SignedOutHome({ today }: { today: string }) {
   const [events, staff] = await Promise.all([listEventsByDate(today, addDays(today, 6)), listStaff()]);
   return (
     <div className="mx-auto grid w-full max-w-2xl grid-cols-[minmax(0,1fr)] gap-4">
-      <h1 className="text-[2rem] font-bold leading-tight tracking-tight sm:text-3xl">Coverage this week</h1>
+      <header className="grid gap-1">
+        <p className="text-sm font-medium text-muted-foreground">Provincial Information Office · Camarines Norte</p>
+        <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">Coverage this week</h1>
+      </header>
       <EventList
         title="Next 7 days"
         description="Events the office is covering, and the stage each is at"
@@ -271,6 +287,15 @@ async function SignedOutHome({ today }: { today: string }) {
     </div>
   );
 }
+
+/** "Good morning" by the hour in Manila, where the office is. */
+function greeting(now: Date): string {
+  const h = Number(formatManila(now, "H"));
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
+/** "Grace S." → "Grace". */
+const firstName = (displayName: string) => displayName.trim().split(/\s+/)[0] ?? displayName;
 
 function DashboardSkeleton() {
   return (

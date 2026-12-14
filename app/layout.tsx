@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { Suspense, ViewTransition } from "react";
 import { HideOnPublic } from "@/components/app/hide-on-public";
 import { TabBar } from "@/components/app/main-nav";
 import { RoleTabBar, SiteHeader } from "@/components/app/site-header";
 import "./globals.css";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "PIO Production", template: "%s · PIO Production" },
@@ -22,7 +25,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children, drawer }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <a
           href="#main"

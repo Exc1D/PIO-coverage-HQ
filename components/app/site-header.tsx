@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AccountMenu } from "@/components/app/account-menu";
+import { Brand } from "@/components/app/brand";
+import { QuickSearch } from "@/components/app/quick-search";
 import { MainNav, TabBar, type NavAudience } from "@/components/app/main-nav";
 import { Button } from "@/components/ui/button";
 import { getCurrentStaff } from "@/lib/auth/session";
@@ -11,12 +13,12 @@ export function SiteHeader() {
     // Named so page transitions slide under it instead of moving it (see globals.css).
     <header
       style={{ viewTransitionName: "site-header" }}
-      className="sticky top-0 z-40 border-b border-black/10 bg-background pt-[env(safe-area-inset-top)] print:hidden"
+      className="sticky top-0 z-40 border-b border-black/[0.08] bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 print:hidden"
     >
-      {/* Phones: brand + account; sections are in the tab bar at the bottom. Larger screens: one row with the nav. */}
-      <div className="mx-auto flex h-12 max-w-6xl items-center gap-x-3 px-4 sm:h-14">
-        <Link href="/" className="flex min-h-11 shrink-0 items-center rounded-sm font-semibold tracking-tight focus-visible:ring-2 focus-visible:ring-ring">
-          PIO Production
+      {/* Phones: brand, search and account; sections are in the tab bar at the bottom. Larger screens: one row with the nav. */}
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-x-2 px-4 sm:gap-x-4 [body:has(main[data-wide])_&]:max-w-none lg:[body:has(main[data-wide])_&]:px-6">
+        <Link href="/" aria-label="PIO Production, home" className="flex min-h-11 shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Brand sub />
         </Link>
         <div className="hidden sm:block sm:flex-1">
           {/* usePathname() needs a Suspense boundary on dynamic routes; the fallback is the same nav without the active state. */}
@@ -24,7 +26,10 @@ export function SiteHeader() {
             <RoleNav />
           </Suspense>
         </div>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <Suspense fallback={null}>
+            <RoleSearch />
+          </Suspense>
           <Suspense fallback={<span className="block size-8 animate-pulse rounded-full bg-muted" aria-hidden />}>
             <SessionBadge />
           </Suspense>
@@ -39,6 +44,11 @@ const audience = (staff: Staff | null): NavAudience => (!staff ? "viewer" : staf
 /** The header nav for whoever is signed in. */
 async function RoleNav() {
   return <MainNav audience={audience(await getCurrentStaff())} />;
+}
+
+/** Quick search, with the sections this person can open. */
+async function RoleSearch() {
+  return <QuickSearch audience={audience(await getCurrentStaff())} />;
 }
 
 /** The phone tab bar for whoever is signed in. */

@@ -279,7 +279,7 @@ export function StaffAdmin({ staff, meId }: { staff: Row[]; meId: string }) {
   const inactive = staff.filter((s) => !s.active);
 
   const list = (rows: Row[]) => (
-    <ul className="divide-y rounded-xl border bg-card">
+    <ul className="divide-y rounded-xl border bg-card shadow-card">
       {rows.map((s) => (
         <li key={s.id} className="grid gap-3 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
           <div className="min-w-0">

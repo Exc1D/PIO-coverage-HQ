@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-type NavLink = { href: string; label: string; icon: LucideIcon };
+export type NavLink = { href: string; label: string; icon: LucideIcon };
 
 const DASHBOARD: NavLink = { href: "/", label: "Dashboard", icon: ChartPieIcon };
 const HOME: NavLink = { href: "/", label: "Home", icon: HouseIcon };
@@ -22,7 +22,7 @@ const REPORTS: NavLink = { href: "/reports", label: "Reports", icon: FileTextIco
  */
 export type NavAudience = "viewer" | "staff" | "head";
 
-const LINKS: Record<NavAudience, NavLink[]> = {
+export const LINKS: Record<NavAudience, NavLink[]> = {
   viewer: [HOME, BOARD, CALENDAR],
   head: [DASHBOARD, BOARD, CALENDAR, ASSIGN, REPORTS],
   staff: [DASHBOARD, MY_WORK, BOARD, CALENDAR, REPORTS],
@@ -86,7 +86,7 @@ function TabBarLinks({ pathname, links }: { pathname: string | null; links: NavL
       <nav
         aria-label="Main"
         style={{ viewTransitionName: "tab-bar" }}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-background pb-[env(safe-area-inset-bottom)] sm:hidden print:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.08] bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150 sm:hidden print:hidden"
       >
         <ul className="mx-auto flex max-w-md">
           {links.map((l) => {
@@ -99,15 +99,18 @@ function TabBarLinks({ pathname, links }: { pathname: string | null; links: NavL
                   transitionTypes={TAB_SWITCH}
                   aria-current={current ? "page" : undefined}
                   className={cn(
-                    "group flex h-[3.25rem] flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted-foreground transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    "group flex h-[3.25rem] flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                     current && "text-primary",
                   )}
                 >
-                  <Icon
-                    aria-hidden
-                    strokeWidth={current ? 2.25 : 1.75}
-                    className="size-6 transition-transform duration-200 ease-[var(--ease-ios)] group-active:scale-[0.82]"
-                  />
+                  <span
+                    className={cn(
+                      "flex h-7 w-12 items-center justify-center rounded-full transition-[background-color,transform] duration-200 ease-[var(--ease-ios)] group-active:scale-[0.85]",
+                      current && "bg-primary/[0.12]",
+                    )}
+                  >
+                    <Icon aria-hidden strokeWidth={current ? 2.25 : 1.75} className="size-[22px]" />
+                  </span>
                   {l.label}
                 </Link>
               </li>

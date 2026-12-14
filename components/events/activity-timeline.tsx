@@ -1,3 +1,4 @@
+import { HistoryIcon } from "lucide-react";
 import { activityReason, describeActivity } from "@/lib/activity";
 import { staffName } from "@/lib/format";
 import { formatManila } from "@/lib/time";
@@ -11,8 +12,9 @@ export function ActivityTimeline({ activity, staff }: { activity: ActivityRow[];
   const nameOf = (id: string | null | undefined) => staffName(staff, id) ?? "nobody";
 
   return (
-    <section className="grid gap-3" aria-labelledby="activity-h">
-      <h3 id="activity-h" className="text-sm font-semibold">
+    <section className="grid gap-3 rounded-xl border bg-card p-4 shadow-card" aria-labelledby="activity-h">
+      <h3 id="activity-h" className="flex items-center gap-2 text-sm font-semibold">
+        <HistoryIcon aria-hidden className="size-4 text-muted-foreground" />
         Activity
       </h3>
       {activity.length === 0 ? (
@@ -52,7 +54,7 @@ function Entries({
         const reason = activityReason(a);
         return (
           <li key={a.id} className="relative">
-            <span aria-hidden className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-background bg-muted-foreground" />
+            <span aria-hidden className="absolute -left-[21.5px] top-1.5 size-2.5 rounded-full border-2 border-card bg-primary/70 ring-2 ring-primary/10" />
             <p className="text-sm">{describeActivity(a, nameOf)}</p>
             {reason && <p className="mt-0.5 border-l-2 pl-2 text-sm italic text-muted-foreground">“{reason}”</p>}
             <p className="mt-0.5 text-xs text-muted-foreground">

@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Needs assignment" };
 export default function NeedsAssignmentPage() {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-6">
-      <h1 className="text-[2rem] font-bold leading-tight tracking-tight sm:text-3xl">Needs assignment</h1>
+      <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">Needs assignment</h1>
       <p className="mb-4 text-sm text-muted-foreground">
         Next {NEEDS_ASSIGNMENT_DAYS} days, missing people. The number by a name is how many other events they have that day.
       </p>

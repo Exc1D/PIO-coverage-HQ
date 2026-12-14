@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: PageProps<"/events/[id]">): P
 
 export default function EventPage({ params }: PageProps<"/events/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-6">
+    <main className="mx-auto w-full max-w-6xl px-4 py-6">
       {/* An iOS back button: the board slides back in from the left. */}
       <Link
         href="/board"

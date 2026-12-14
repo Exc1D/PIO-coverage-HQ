@@ -40,19 +40,17 @@ export async function EventDetail({ id, headingLevel }: { id: string; headingLev
   if (!event) notFound();
 
   return (
-    <div className="grid gap-8">
-      <EventView
-        event={redactForViewer(event, me !== null)}
-        staff={staffForViewer(staff, me !== null)}
-        me={me}
-        today={manilaDate(new Date())}
-        requesterHidden={me === null && Boolean(event.requested_by || event.contact)}
-        headingLevel={headingLevel}
-        captionRevisions={revisions}
-        captionFeedback={me ? openCaptionFeedback(activity) : null}
-      />
-      {me && <ActivityTimeline activity={activity} staff={staff} />}
-    </div>
+    <EventView
+      event={redactForViewer(event, me !== null)}
+      staff={staffForViewer(staff, me !== null)}
+      me={me}
+      today={manilaDate(new Date())}
+      requesterHidden={me === null && Boolean(event.requested_by || event.contact)}
+      headingLevel={headingLevel}
+      captionRevisions={revisions}
+      captionFeedback={me ? openCaptionFeedback(activity) : null}
+      aside={me && <ActivityTimeline activity={activity} staff={staff} />}
+    />
   );
 }
 

@@ -64,7 +64,7 @@ async function Report({ searchParams }: { searchParams: PageProps<"/reports">["s
 
       <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
         <div>
-          <h1 className="text-[2rem] font-bold leading-tight tracking-tight sm:text-3xl">Reports</h1>
+          <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">Reports</h1>
           <p className="text-sm text-muted-foreground">Posted events and who did the work.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -83,7 +83,7 @@ async function Report({ searchParams }: { searchParams: PageProps<"/reports">["s
       </div>
 
       {/* Period picker */}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 print:hidden">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card shadow-card p-3 print:hidden">
         <nav aria-label="Report type" className={segmentedList}>
           {(["month", "week"] as const).map((k) => (
             <Link

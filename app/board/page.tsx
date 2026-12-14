@@ -16,10 +16,10 @@ export const metadata: Metadata = { title: "Pipeline board" };
 
 export default function BoardPage() {
   return (
-    <main className="mx-auto w-full max-w-[2000px] px-4 py-6">
+    <main data-wide className="w-full px-4 py-6 lg:px-6">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[2rem] font-bold leading-tight tracking-tight sm:text-3xl">Pipeline</h1>
+          <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">Pipeline</h1>
           <Suspense fallback={null}>
             <SignInHint />
           </Suspense>

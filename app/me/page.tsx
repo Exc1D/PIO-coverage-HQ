@@ -92,7 +92,7 @@ async function MyWork({ searchParams }: { searchParams: PageProps<"/me">["search
         {onMe.length === 0 ? (
           <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">Nothing is waiting on you right now.</p>
         ) : (
-          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-card">
             {onMe.map(({ event: e, tasks }) => (
               <li key={e.id}>
                 <Link
@@ -114,7 +114,7 @@ async function MyWork({ searchParams }: { searchParams: PageProps<"/me">["search
       </section>
 
       {/* Past months at a glance; each one opens that month below. */}
-      <section aria-labelledby="months-h" className="grid gap-3 rounded-xl border bg-card p-3">
+      <section aria-labelledby="months-h" className="grid gap-3 rounded-xl border bg-card shadow-card p-3">
         <div className="flex items-center justify-between gap-2">
           <h2 id="months-h" className="text-sm font-semibold">
             Last {HISTORY_MONTHS} months
@@ -180,7 +180,7 @@ async function MyWork({ searchParams }: { searchParams: PageProps<"/me">["search
             You weren’t assigned to any events in {monthLabel(month)}.
           </p>
         ) : (
-          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-card">
             {list.map((e) => (
               <li key={e.id}>
                 <Link
@@ -211,7 +211,7 @@ async function MyWork({ searchParams }: { searchParams: PageProps<"/me">["search
 }
 
 function Title() {
-  return <h1 className="text-[2rem] font-bold leading-tight tracking-tight sm:text-3xl">My work</h1>;
+  return <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">My work</h1>;
 }
 
 function MyWorkSkeleton() {

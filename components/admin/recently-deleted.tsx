@@ -36,7 +36,7 @@ export function RecentlyDeleted({ events, names, now }: { events: DeletedEvent[]
   }
 
   return (
-    <ul className="divide-y rounded-xl border bg-card">
+    <ul className="divide-y rounded-xl border bg-card shadow-card">
       {events.map((e) => {
         const daysLeft = Math.max(0, Math.ceil((Date.parse(e.deleted_at) + KEEP_DAYS * DAY - Date.parse(now)) / DAY));
         return (

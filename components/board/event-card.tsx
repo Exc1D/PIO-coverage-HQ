@@ -1,7 +1,7 @@
 "use client";
 
 import { useDraggable } from "@dnd-kit/core";
-import { ArrowRightIcon, CheckCircle2Icon, GripVerticalIcon } from "lucide-react";
+import { AlarmClockIcon, ArrowRightIcon, CalendarIcon, CheckCircle2Icon, GripVerticalIcon, MapPinIcon } from "lucide-react";
 import Link from "next/link";
 import { memo } from "react";
 import { LiveChip, SourceChip } from "@/components/app/labels";
@@ -9,7 +9,7 @@ import { Peek } from "@/components/app/peek";
 import { WaitingOn } from "@/components/app/waiting-on";
 import { Button } from "@/components/ui/button";
 import { EventPeek } from "@/components/events/event-peek";
-import { hasRegular, MUNICIPALITY_LABELS, STATUS_LABELS, type Status } from "@/lib/constants";
+import { hasRegular, MUNICIPALITY_LABELS, SOURCE_COLORS, STATUS_LABELS, type Status } from "@/lib/constants";
 import { daysOverdue, isStuck } from "@/lib/metrics";
 import { formatEventDate } from "@/lib/format";
 import type { EventRow, Staff } from "@/lib/types";
@@ -72,7 +72,7 @@ export const EventCard = memo(function EventCard({ event, staffById, me, today, 
       ref={setNodeRef}
       data-flip-id={overlay ? undefined : event.id}
       className={cn(
-        "group relative rounded-xl border bg-card p-3 shadow-xs transition-[box-shadow,translate,scale,opacity] duration-200 ease-[var(--ease-ios)] hover:-translate-y-px hover:shadow-md",
+        "group relative rounded-xl border bg-card shadow-card p-3 shadow-xs transition-[box-shadow,translate,scale,opacity] duration-200 ease-[var(--ease-ios)] hover:-translate-y-px hover:shadow-md",
         late >= VERY_LATE_DAYS && "border-red-300",
         isDragging && "scale-[0.98] opacity-40",
         // Picked up: lifts off the column (globals.css).
@@ -80,6 +80,12 @@ export const EventCard = memo(function EventCard({ event, staffById, me, today, 
       )}
       aria-label={event.title}
     >
+      {/* The source's colour down the left edge, so a column scans by source. The chip below names it. */}
+      <span
+        aria-hidden
+        className="absolute inset-y-0 left-0 w-1"
+        style={{ backgroundColor: event.source ? SOURCE_COLORS[event.source] : "var(--border)" }}
+      />
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           {overlay ? (
@@ -94,9 +100,18 @@ export const EventCard = memo(function EventCard({ event, staffById, me, today, 
               </Link>
             </Peek>
           )}
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            {formatEventDate(event)}
-            {event.municipality && <> · {MUNICIPALITY_LABELS[event.municipality]}</>}
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1">
+              <CalendarIcon aria-hidden className="size-3.5 shrink-0" />
+              {formatEventDate(event)}
+            </span>
+            {event.municipality && (
+              <span className="inline-flex items-center gap-1">
+                <MapPinIcon aria-hidden className="size-3.5 shrink-0" />
+                <span className="sr-only">in </span>
+                {MUNICIPALITY_LABELS[event.municipality]}
+              </span>
+            )}
           </p>
         </div>
         {canDrag && !overlay && (
@@ -113,36 +128,50 @@ export const EventCard = memo(function EventCard({ event, staffById, me, today, 
         )}
       </div>
 
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <SourceChip source={event.source} short />
         <LiveChip coverage={event.coverage} />
         {stuck && (
-          <span className="text-[13px] font-medium text-red-700">
+          <span className="inline-flex items-center gap-1 rounded-md bg-red-50 px-1.5 py-0.5 text-xs font-semibold text-red-700">
+            <AlarmClockIcon aria-hidden className="size-3.5" />
             {late} day{late === 1 ? "" : "s"} late
           </span>
         )}
         {event.status === "scheduled" && event.coverage_confirmed && (
-          <span className="inline-flex items-center gap-1 text-[13px] text-green-700" title="Coverage confirmed">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700" title="Coverage confirmed">
             <CheckCircle2Icon className="size-3.5" aria-hidden /> Confirmed
           </span>
         )}
       </div>
 
-      {nextUp && <WaitingOn items={[nextUp]} more={waiting.length - 1} staffById={staffById} me={me} compact className="mt-2" />}
+      {nextUp && (
+        <WaitingOn
+          items={[nextUp]}
+          more={waiting.length - 1}
+          staffById={staffById}
+          me={me}
+          compact
+          className={cn("mt-2.5 rounded-lg px-2 py-1.5", isMe(nextUp.who, me) ? "bg-primary/[0.07]" : "bg-foreground/[0.035]")}
+        />
+      )}
 
       {ticks.length > 0 && (
-        <div className="-mb-2 mt-1 flex flex-wrap gap-x-4">
+        <div className="mt-2.5 flex flex-wrap gap-2">
           {ticks.map(({ field, label }) => {
             const id = `${event.id}-${field}${overlay ? "-overlay" : ""}`;
             return (
-              <label key={field} htmlFor={id} className="flex min-h-11 items-center gap-2 text-[13px]">
+              <label
+                key={field}
+                htmlFor={id}
+                className="flex h-9 cursor-pointer items-center gap-2 rounded-full border px-3 text-[13px] font-medium transition-colors duration-150 select-none hover:bg-accent has-[:checked]:border-green-300 has-[:checked]:bg-green-50 has-[:checked]:text-green-900 max-sm:h-11 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+              >
                 <input
                   type="checkbox"
                   id={id}
                   checked={event[field]}
                   onChange={(e) => onToggle(event, field, e.target.checked)}
                   aria-label={`${label} for ${event.title}`}
-                  className="size-5 shrink-0 accent-primary"
+                  className="size-4 shrink-0 accent-green-600"
                 />
                 {label}
               </label>
@@ -154,7 +183,7 @@ export const EventCard = memo(function EventCard({ event, staffById, me, today, 
       {canMove && (
         <Button
           variant="outline"
-          className="mt-2.5 h-11 w-full"
+          className="mt-2.5 h-9 w-full justify-between max-sm:h-11 hover:border-primary/40 hover:bg-primary/[0.04] hover:text-primary"
           disabled={pending}
           aria-label={`Move ${event.title} to ${STATUS_LABELS[next]}`}
           onClick={() => onMove(event, next)}

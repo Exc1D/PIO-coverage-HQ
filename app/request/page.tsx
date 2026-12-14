@@ -11,12 +11,12 @@ export default function RequestPage() {
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-8">
       <p className="text-sm font-medium text-muted-foreground">Provincial Information Office · Camarines Norte</p>
-      <h1 className="mt-1 text-[2rem] font-bold leading-tight tracking-tight sm:text-3xl">Request event coverage</h1>
+      <h1 className="mt-1 text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem]">Request event coverage</h1>
       <p className="mt-2 mb-6 text-sm text-muted-foreground">
         Tell us about the event you’d like the PIO to cover. All fields are required except the start time and notes.
         Sending a request doesn’t guarantee coverage; we’ll get in touch.
       </p>
-      <div className="relative rounded-xl border bg-card p-4 sm:p-6">
+      <div className="relative rounded-xl border bg-card shadow-card p-4 sm:p-6">
         <RequestForm />
       </div>
     </main>
