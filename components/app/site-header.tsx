@@ -7,6 +7,7 @@ import { NotificationBell } from "@/components/app/notification-bell";
 import { MainNav, TabBar, type NavAudience } from "@/components/app/main-nav";
 import { Button } from "@/components/ui/button";
 import { getCurrentStaff } from "@/lib/auth/session";
+import { pushKeys } from "@/lib/env";
 import type { Staff } from "@/lib/types";
 
 export function SiteHeader() {
@@ -57,7 +58,7 @@ async function RoleSearch() {
 
 /** The bell, for signed-in staff only: viewers have nothing assigned to them. */
 async function Notifications() {
-  return (await getCurrentStaff()) ? <NotificationBell /> : null;
+  return (await getCurrentStaff()) ? <NotificationBell pushKey={pushKeys()?.publicKey ?? null} /> : null;
 }
 
 /** The phone tab bar for whoever is signed in. */

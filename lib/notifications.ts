@@ -155,3 +155,30 @@ export function timeAgo(at: string, now: Date): string {
   const days = Math.floor(hours / 24);
   return days === 1 ? "yesterday" : `${days} days ago`;
 }
+
+/** One alert for a person's devices. */
+export type Push = { staffId: string; title: string; body: string; url: string; tag: string };
+
+/**
+ * The alerts one save sends: at most one per person (a save can write several
+ * activity rows; the first that concerns them wins). Same rules as the bell.
+ */
+export function pushesFor(rows: readonly NoticeActivity[], people: readonly Me[], nameOf: (id: string | null) => string): Push[] {
+  const out: Push[] = [];
+  for (const person of people) {
+    for (const a of rows) {
+      const n = noticeFor(a, person, nameOf);
+      if (!n) continue;
+      out.push({
+        staffId: person.id,
+        title: n.text,
+        body: n.detail ? `${a.event.title}\n“${n.detail}”` : a.event.title,
+        url: `/events/${a.event.id}`,
+        // One alert per event on a device: a newer one replaces it.
+        tag: `event-${a.event.id}`,
+      });
+      break;
+    }
+  }
+  return out;
+}

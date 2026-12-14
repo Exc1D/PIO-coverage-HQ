@@ -8,6 +8,7 @@ vi.mock("@/lib/auth/session", () => ({
 vi.mock("@/lib/db/server", () => ({ db: vi.fn(), DB_ERRORS: {} }));
 vi.mock("@/lib/data/staff", () => ({ listStaffFresh: vi.fn() }));
 vi.mock("@/lib/data/events", () => ({ getEvent: vi.fn(), getActivity: vi.fn() }));
+vi.mock("@/lib/push", () => ({ pushActivity: vi.fn(), savedRows: vi.fn() }));
 
 import { createEventAction, deleteEventAction, restoreEventAction, runEventCommand, undoLastMove } from "@/app/actions/events";
 import { AuthError, requireStaff } from "@/lib/auth/session";

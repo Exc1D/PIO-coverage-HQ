@@ -1,11 +1,14 @@
 "use server";
 
+import { after } from "next/server";
 import { clientIpHash } from "@/lib/auth/ip";
 import { db } from "@/lib/db/server";
+import { pushActivity, savedRows } from "@/lib/push";
 import { recordHit, releaseSlot, takeSlot } from "@/lib/rate-limit";
 import { isBot, parseRequest, REQUEST_FIELDS, REQUESTS_PER_HOUR } from "@/lib/request-form";
 import { manilaDate } from "@/lib/time";
 import type { EventRow } from "@/lib/types";
+import type { ActivityEntry } from "@/lib/workflow";
 
 export type RequestState =
   | { submitted: true; title: string; date: string }
@@ -49,5 +52,7 @@ export async function submitRequestAction(_prev: RequestState, formData: FormDat
     await releaseSlot(slot); // a failed save shouldn't use up the hourly allowance
     return { error: "Your request couldn’t be sent. Please try again.", values };
   }
+  // Tells the head, on any device where they turned alerts on.
+  after(() => pushActivity(savedRows(data, null, activity as ActivityEntry[])));
   return { submitted: true, title: data.title, date: data.event_date };
 }

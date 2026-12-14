@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { detailsSchema, parseCommand } from "@/lib/commands";
 import { AuthError, requireStaff } from "@/lib/auth/session";
@@ -8,6 +9,7 @@ import { db, DB_ERRORS } from "@/lib/db/server";
 import { fieldErrors } from "@/lib/form-errors";
 import { getActivity, getEvent } from "@/lib/data/events";
 import { listStaffFresh } from "@/lib/data/staff";
+import { pushActivity, savedRows } from "@/lib/push";
 import type { EventRow, Staff } from "@/lib/types";
 import { applyCommand, applyUndo, type Success } from "@/lib/workflow";
 
@@ -110,6 +112,8 @@ async function saveChange(eventId: string, version: number, result: Success, act
   }
 
   refresh();
+  // Phone/desktop alerts for whoever this concerns, once the response has gone.
+  after(() => pushActivity(savedRows(data, actorId, result.activity)));
   return { ok: true, version: data.version };
 }
 

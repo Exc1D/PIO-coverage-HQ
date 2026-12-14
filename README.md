@@ -31,6 +31,8 @@ All dates, weeks (Monday–Sunday) and months are computed in **Asia/Manila**. T
 
 **Quick search**, on every page: press **Ctrl K** (**⌘K** on a Mac) or **/**, or the search button in the header, and type part of an event's name to open it, or a section's name to jump there. With the box empty it lists the sections and the next few events. Signed-out viewers can use it too; it only shows titles, dates, sources and stages (and, with `VIEW_KEY` set, only on devices that opened the shared link).
 
+**Notifications**, the bell in the header (signed-in staff): what someone else did that concerns you. See [Notifications](#notifications).
+
 Source colours are the same everywhere: **Provincial Government** blue, **Other local government** purple, **Community** green, **Private** orange. They were checked for colour-blind separation and always appear with a text label.
 
 ## How access works
@@ -72,6 +74,7 @@ Fill in `.env.local`:
 | `SUPABASE_SERVICE_ROLE_KEY` | the **service_role** (or **secret**, `sb_secret_…`) key printed by `pnpm db:start` |
 | `SESSION_SECRET` | 32+ random characters: `openssl rand -hex 32` |
 | `VIEW_KEY` | optional; leave blank for open viewing |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | optional, all three or none: phone/computer alerts (see [Notifications](#notifications)) |
 
 Then:
 
@@ -166,6 +169,8 @@ Do **not** run `pnpm seed` against production; it creates staff with a shared PI
    | `SUPABASE_SERVICE_ROLE_KEY` | the service_role / secret key |
    | `SESSION_SECRET` | a new `openssl rand -hex 32` (different from development) |
    | `VIEW_KEY` | optional: a long random string if viewing should need the shared link |
+   | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | optional, for phone/computer alerts: `npx web-push generate-vapid-keys` (keep the private key secret; new keys mean everyone turns alerts on again) |
+   | `VAPID_SUBJECT` | with the two above: `mailto:` and an office address push services can write to |
 
    Never prefix these with `NEXT_PUBLIC_`; that would send them to browsers.
 3. Optional: in **Settings → Functions**, set the region to **Singapore (sin1)** so the app runs next to the database.
@@ -249,6 +254,31 @@ Every event in progress shows who it's waiting on (on the board card, at the top
 | For proofreading | the assigned proofreader, or any proofreader |
 | Approved / Scheduled for posting | a page admin, to schedule and then publish the post |
 
+## Notifications
+
+The bell in the header lists the last two weeks of things **other people** did that concern you. It's worked out from the activity log in `lib/notifications.ts` (never stored), so it can't drift from what happened.
+
+| You hear about | When |
+|---|---|
+| New coverage request | a public request arrives (the head) |
+| Assigned / taken off | someone puts you on, or takes you off, an event |
+| Coverage confirmed | the head confirms an event you'll go to (writer, photographer, videographer, live crew) |
+| Date, time or place changed | on an event you'll go to |
+| Caption ready to proofread | the caption reaches For proofreading (the assigned proofreader, or every proofreader) |
+| Caption changes requested | the proofreader sends your caption back, with their note (the writer) |
+| Approved | ready to schedule the post (page admins) |
+| Posted / Cancelled | an event you're on (anyone on its team), with the reason for a cancel |
+
+The bell checks every minute while the app is open and visible, and shows a toast for anything new. Opening the list marks it all read; only the time you last opened it is stored (`staff.notifications_seen_at`).
+
+**Alerts with the app closed (web push).** With the three `VAPID_*` variables set, the foot of the list offers **Turn on**: the browser asks for permission, and from then on the same notifications arrive as phone or computer alerts. Tapping one opens the event. Alerts are per device: turn them on on each phone or computer. Signing out turns them off on that device, so a shared phone stops showing the last person's alerts.
+
+- **Android, Windows, Mac, Linux:** Chrome, Edge, Firefox or Safari (Mac) all work in the browser.
+- **iPhone and iPad (iOS 16.4+):** only from the Home Screen app. In Safari tap **Share → Add to Home Screen**, open **PIO** from the Home Screen, then turn alerts on. The bell explains this when opened in Safari.
+- If someone blocked notifications for the site, the list says so; they re-allow it in the browser's site settings.
+
+Alerts are sent after the change is saved (`after()` in the Server Actions) and never slow down or undo a save. A device that's gone (app removed, alerts revoked) is forgotten the first time an alert bounces. The alert's text is encrypted end to end; the push service (Google, Apple or Mozilla) only sees that one was sent.
+
 ## Reporting definitions
 
 These live in `lib/metrics.ts` and are covered by unit tests.
@@ -270,6 +300,9 @@ lib/workflow.ts      transition rules (pure, 100% tested)
 lib/metrics.ts       reporting definitions (pure, 100% tested)
 lib/my-work.ts       one person's events by month (pure, tested)
 lib/waiting.ts       who each event is waiting on (pure, 100% tested)
+lib/notifications.ts who hears about each change: the bell and alerts (pure, 100% tested)
+lib/push.ts          sends web push alerts after a save; lib/push-client.ts turns them on in the browser
+public/sw.js         service worker: shows alerts and opens the event when one is tapped
 lib/text-diff.ts     word diff for comparing caption versions
 lib/commands.ts      zod schema for event commands (server); lib/command-preview.ts for the browser
 lib/data/            database reads (server only)
@@ -280,7 +313,7 @@ tests/unit, tests/e2e
 docs/design-guidelines.md  UI rules, quality gates and scorecard
 ```
 
-Notifications such as email or SMS are out of scope. To add one, send it from the Server Actions in `app/actions/` after a change is saved; each one has the activity rows it wrote.
+Email or SMS notifications are out of scope. To add one, follow web push: `pushActivity` in `lib/push.ts` gets the activity rows each save wrote, and `pushesFor` in `lib/notifications.ts` says who each one concerns.
 
 ## Troubleshooting
 
@@ -296,6 +329,7 @@ Notifications such as email or SMS are out of scope. To add one, send it from th
 In keeping with the Data Privacy Act of 2012 (RA 10173), the app stores only:
 
 - staff names and roles;
+- for staff who turn on alerts, each device's push address and keys (removed when they turn alerts off, sign out on that device, or the device stops accepting them);
 - each requester's name and one contact detail on their event, visible only to signed-in staff.
 
 IP addresses used for rate limiting and lockout are stored only as keyed hashes. Old data is deleted automatically (`prune_expired_data`, run occasionally on sign-in):

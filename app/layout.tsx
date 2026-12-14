@@ -13,6 +13,9 @@ export const metadata: Metadata = {
   title: { default: "PIO Production", template: "%s · PIO Production" },
   description: "Coverage tracking for the Provincial Information Office of Camarines Norte.",
   robots: { index: false, follow: false },
+  icons: { apple: "/apple-touch-icon.png" },
+  // Opened from the Home Screen: full screen, with the short name under the icon.
+  appleWebApp: { capable: true, title: "PIO", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

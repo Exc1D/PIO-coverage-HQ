@@ -48,5 +48,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|icon.svg).*)"],
+  // Static app files (service worker, manifest, icons) hold nothing private, and the OS may fetch them without the cookie.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|icon.svg|sw.js|manifest.webmanifest|icon-192.png|icon-512.png|apple-touch-icon.png|badge-96.png).*)"],
 };

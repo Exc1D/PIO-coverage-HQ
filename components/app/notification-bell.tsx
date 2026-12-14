@@ -18,7 +18,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
+import { DeviceAlerts } from "@/components/app/device-alerts";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { pushState } from "@/lib/push-client";
 import { timeAgo, type Notice, type NoticeFeed, type NoticeKind } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
@@ -44,8 +46,9 @@ const KIND: Record<NoticeKind, { icon: LucideIcon; tone: string }> = {
  * The header bell: what other people did that concerns you (assigned you, sent
  * you a caption, changed an event you're on). Checks every minute while the tab
  * is visible, and shows a toast for anything new. Opening it marks all read.
+ * `pushKey`: the server's web push key, or null when phone alerts aren't set up.
  */
-export function NotificationBell() {
+export function NotificationBell({ pushKey }: { pushKey: string | null }) {
   const router = useRouter();
   const [feed, setFeed] = useState<NoticeFeed | null>(null);
   const [failed, setFailed] = useState(false);
@@ -93,6 +96,20 @@ export function NotificationBell() {
     };
   }, [check]);
 
+  useEffect(() => {
+    if (!pushKey || !("serviceWorker" in navigator)) return;
+    // A device with alerts on is re-tied to whoever is signed in now (shared phones).
+    void pushState();
+    // A tapped alert asks an already-open window to show its event.
+    const onMessage = (e: MessageEvent<{ type?: string; url?: string }>) => {
+      if (e.data?.type !== "open" || !e.data.url) return;
+      const url = new URL(e.data.url);
+      if (url.origin === location.origin) router.push(url.pathname + url.search);
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [pushKey, router]);
+
   const onOpenChange = (next: boolean) => {
     setOpen(next);
     if (next) {
@@ -139,6 +156,7 @@ export function NotificationBell() {
           </Link>
         </div>
         <NoticeList feed={feed} failed={failed} now={now} onPick={() => setOpen(false)} onRetry={() => void check()} />
+        {pushKey && <DeviceAlerts publicKey={pushKey} />}
       </PopoverContent>
     </Popover>
   );

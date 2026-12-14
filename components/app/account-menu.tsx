@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTransition } from "react";
 import { signOutAction } from "@/app/actions/auth";
 import { initials } from "@/components/app/labels";
+import { turnOffPush } from "@/lib/push-client";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,7 +58,14 @@ export function AccountMenu({ name, roles }: { name: string; roles: Role[] }) {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={signingOut} onSelect={() => startSignOut(() => signOutAction())}>
+        <DropdownMenuItem disabled={signingOut} onSelect={() =>
+            startSignOut(async () => {
+              // A shared phone stops showing this person's alerts.
+              await turnOffPush();
+              await signOutAction();
+            })
+          }
+        >
           <LogOutIcon aria-hidden /> {signingOut ? "Signing out…" : "Sign out"}
         </DropdownMenuItem>
       </DropdownMenuContent>

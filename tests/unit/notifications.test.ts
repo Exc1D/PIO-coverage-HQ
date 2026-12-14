@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NOTICE_LIMIT, noticeFor, noticesFor, timeAgo, type NoticeActivity, type NoticeEvent } from "@/lib/notifications";
+import { NOTICE_LIMIT, noticeFor, noticesFor, pushesFor, timeAgo, type NoticeActivity, type NoticeEvent } from "@/lib/notifications";
 import type { Role } from "@/lib/constants";
 
 const event: NoticeEvent = {
@@ -133,4 +133,24 @@ describe("timeAgo", () => {
     ["2026-12-13T11:00:00Z", "yesterday"],
     ["2026-12-10T12:00:00Z", "4 days ago"],
   ])("%s → %s", (at, text) => expect(timeAgo(at, now)).toBe(text));
+});
+
+describe("pushesFor", () => {
+  it("sends each person at most one alert per save, with the reason in the body", () => {
+    const rows = [
+      row({ action: "tick", details: { field: "caption_done", value: true } }),
+      row({ action: "request_changes", actor_id: "pro", details: { reason: "Spell the mayor's name" } }),
+      row({ action: "assign", details: { slot: "editor", to: "wri" } }),
+    ];
+    expect(pushesFor(rows, [me("wri"), me("pho"), me("pro", ["proofreader"])], nameOf)).toEqual([
+      {
+        staffId: "wri",
+        title: "pro asked for caption changes",
+        body: "Flag-raising\n“Spell the mayor's name”",
+        url: "/events/ev1",
+        tag: "event-ev1",
+      },
+    ]);
+    expect(pushesFor([row({ to_status: "posted" })], [me("pho")], nameOf)[0].body).toBe("Flag-raising");
+  });
 });

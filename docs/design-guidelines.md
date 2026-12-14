@@ -86,6 +86,8 @@ The header's content is `max-w-6xl`, so it lines up with the widest pages.
 - **Loading**: a skeleton the same shape and height as what loads, so nothing jumps. Never a spinner for a whole page.
 - **Errors**: say what failed and that nothing changed; offer Try again.
 - **Quick search** (`QuickSearch`): Ctrl/⌘K or `/` from anywhere. New pages belong in `LINKS` in `main-nav.tsx` so search finds them.
+- **Notifications** (`NotificationBell`): tell people about other people's changes that concern them, never their own. One line saying who did what ("Grace S. assigned you as writer"), the event under it, a quoted reason when there is one, and the time. An icon in a tinted circle gives each kind its colour, but the words carry the meaning. A count on the bell, never a red dot alone. New ones arrive as a toast with **Open**, at most two at a time. Opening the list clears the count but keeps the "new" marks until it closes. A new kind of notice is a rule in `noticeFor` (`lib/notifications.ts`) with a test; the bell and phone alerts both follow it.
+- **Toasts**: confirm a change in past tense, naming what changed ("Liza C. assigned as writer"). Offer **Undo** for a move, **Open** for news. Errors say that nothing was saved.
 
 ## 4. Accessibility rules
 
@@ -110,18 +112,21 @@ Before merging a UI change:
 
 How the app is rated. Score each area 1 to 5; re-score after every round of changes and record it here, with the evidence.
 
-| Area | What a 5 looks like | Before (Dec 14) | Round 1 | Round 2 |
-|---|---|---|---|---|
-| Visual hierarchy | The most important thing on each screen is obvious in a glance | 2 | 4 | 4 |
-| Consistency | One set of tokens; headers, cards, lists and widths match across pages | 3 | 4 | 4 |
-| Wayfinding | You always know where you are and where an event stands | 3 | 4 | 4 |
-| Speed of common tasks | Open any event, assign people, tick work: few taps, no hunting | 3 | 4 | 4 |
-| Feedback and states | Loading, empty, error and success are all designed | 3 | 3 | 4 |
-| Accessibility | Zero axe violations; 44px targets; headings and landmarks right | 3 (49) | 2 (85) | 4 (0) |
-| Phone ergonomics | Short pages, reachable actions, nothing hover-only | 3 | 3 | 4 |
-| Brand and polish | Feels like one product made for this office | 1 | 4 | 4 |
+| Area | What a 5 looks like | Before (Dec 14) | Round 1 | Round 2 | Round 3 |
+|---|---|---|---|---|---|
+| Visual hierarchy | The most important thing on each screen is obvious in a glance | 2 | 4 | 4 | 4 |
+| Consistency | One set of tokens; headers, cards, lists and widths match across pages | 3 | 4 | 4 | 4 |
+| Wayfinding | You always know where you are and where an event stands | 3 | 4 | 4 | 4 |
+| Speed of common tasks | Open any event, assign people, tick work: few taps, no hunting | 3 | 4 | 4 | 4 |
+| Feedback and states | Loading, empty, error and success are all designed | 3 | 3 | 4 | 4 |
+| Staying informed | You hear about what's yours, when it happens, without opening the app | 1 | 1 | 1 | 4 |
+| Accessibility | Zero axe violations; 44px targets; headings and landmarks right | 3 (49) | 2 (85) | 4 (0) | 4 (0) |
+| Phone ergonomics | Short pages, reachable actions, nothing hover-only | 3 | 3 | 4 | 4 |
+| Brand and polish | Feels like one product made for this office | 1 | 4 | 4 | 4 |
 
 The number in brackets is failing elements found by axe (WCAG 2.2 A/AA plus best practice), summed over 28 page views: 8 signed-in pages and 6 signed-out pages, each on phone and desktop. Round 1 made accessibility worse (a light blue tint behind blue text failed contrast); round 2 fixed it. Accessibility stays at 4, not 5: axe checks only what a machine can, and nobody has yet run the app with a screen reader.
+
+Round 3 added notifications: the bell, and phone/computer alerts with the app closed. Staying informed is a 4, not a 5: alerts were checked end to end against a stand-in push service and in Chromium, but not yet on a real iPhone or Android phone, and only with staff using it will we know whether it tells them too much or too little.
 
 Nothing here is a 5 yet. A 5 needs evidence from the people who use the app, not only from audits.
 
@@ -129,5 +134,6 @@ Nothing here is a 5 yet. A 5 needs evidence from the people who use the app, not
 
 - **Dark mode.** Tokens are ready for it, but many badges use fixed Tailwind tints (`bg-red-50`). Low priority while staff mostly work outdoors in daylight.
 - **Offline queue.** Changes made with no signal fail and roll back; queueing them would suit field staff.
-- **Notifications.** Nothing tells a writer a caption is waiting except opening the app.
+- **Alerts on real phones.** Try turning alerts on with one iPhone (from the Home Screen) and one Android phone before telling everyone.
+- **A daily summary.** One morning alert listing what's waiting on you, for people who turn the per-change alerts off.
 - **Board density.** A "compact" card option for the head's desktop view.
