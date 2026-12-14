@@ -9,6 +9,10 @@ async function audit(page: Page, path: string) {
   await page.goto(path);
   // Wait for streamed sections to replace their skeletons, so the audit sees the real page.
   await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  await check(page, path);
+}
+
+async function check(page: Page, what: string) {
   // Measure colours at rest: no hover left over from the last click, no fade half done.
   await page.mouse.move(0, 0);
   await page.waitForFunction(() =>
@@ -16,7 +20,7 @@ async function audit(page: Page, path: string) {
   );
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   const report = violations.map((v) => `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join("\n  ")}`);
-  expect(report, `Accessibility problems on ${path}`).toEqual([]);
+  expect(report, `Accessibility problems on ${what}`).toEqual([]);
 }
 
 async function firstEventPath(page: Page) {
@@ -35,4 +39,10 @@ test("staff pages have no accessibility problems", async ({ page }) => {
   await signIn(page, "Grace S.");
   const event = await firstEventPath(page);
   for (const path of ["/", "/board", "/calendar", "/needs-assignment", "/reports", "/me", "/admin", event]) await audit(page, path);
+
+  // The notifications list, open.
+  await page.getByRole("button", { name: /^Notifications/ }).click();
+  await expect(page.getByRole("dialog", { name: "Notifications" })).toBeVisible();
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  await check(page, "the notifications list");
 });

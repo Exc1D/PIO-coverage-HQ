@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AccountMenu } from "@/components/app/account-menu";
 import { Brand } from "@/components/app/brand";
 import { QuickSearch } from "@/components/app/quick-search";
+import { NotificationBell } from "@/components/app/notification-bell";
 import { MainNav, TabBar, type NavAudience } from "@/components/app/main-nav";
 import { Button } from "@/components/ui/button";
 import { getCurrentStaff } from "@/lib/auth/session";
@@ -30,6 +31,9 @@ export function SiteHeader() {
           <Suspense fallback={null}>
             <RoleSearch />
           </Suspense>
+          <Suspense fallback={null}>
+            <Notifications />
+          </Suspense>
           <Suspense fallback={<span className="block size-8 animate-pulse rounded-full bg-muted" aria-hidden />}>
             <SessionBadge />
           </Suspense>
@@ -49,6 +53,11 @@ async function RoleNav() {
 /** Quick search, with the sections this person can open. */
 async function RoleSearch() {
   return <QuickSearch audience={audience(await getCurrentStaff())} />;
+}
+
+/** The bell, for signed-in staff only: viewers have nothing assigned to them. */
+async function Notifications() {
+  return (await getCurrentStaff()) ? <NotificationBell /> : null;
 }
 
 /** The phone tab bar for whoever is signed in. */
